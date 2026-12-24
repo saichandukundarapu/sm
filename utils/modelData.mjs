@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 export const settings = {
@@ -16,6 +17,7 @@ export const settings = {
   headerCustomScript: String,
   footerCustomScript: String,
   language: { type: String, default: "en" },
+
   footerBanner: {
     security: {
       title: String,
@@ -30,12 +32,14 @@ export const settings = {
       description: String,
     },
   },
+
   seo: {
     title: String,
     description: String,
     keyword: String,
     image: Array,
   },
+
   social: {
     facebook: String,
     instagram: String,
@@ -43,11 +47,13 @@ export const settings = {
     youtube: String,
     pinterest: String,
   },
+
   currency: {
     name: { type: String, default: "USD" },
     symbol: { type: String, default: "$" },
     exchangeRate: { type: Number, default: 1 },
   },
+
   color: {
     primary: String,
     primary_hover: String,
@@ -58,6 +64,7 @@ export const settings = {
     primary_hover_contrast: String,
     secondary_contrast: String,
   },
+
   script: {
     googleSiteVerificationId: String,
     facebookAppId: String,
@@ -65,6 +72,7 @@ export const settings = {
     facebookPixelId: String,
     messengerPageId: String,
   },
+
   paymentGateway: {
     cod: { type: Boolean, default: true },
     paypal: { type: Boolean, default: false },
@@ -72,10 +80,12 @@ export const settings = {
     sslCommerz: { type: Boolean, default: false },
     razorpay: { type: Boolean, default: false },
   },
+
   login: {
     facebook: { type: Boolean, default: false },
     google: { type: Boolean, default: false },
   },
+
   security: {
     loginForPurchase: { type: Boolean, default: false },
   },
@@ -148,7 +158,7 @@ export const order = {
   paymentMethod: String,
   paymentId: String,
 
-  // 🔥 REQUIRED FOR STRIPE WEBHOOK
+  // Required for Stripe webhook
   stripeSessionId: String,
 
   totalPrice: Number,
@@ -158,7 +168,12 @@ export const order = {
   vat: { type: Number, default: 0 },
   tax: { type: Number, default: 0 },
   new: { type: Boolean, default: true },
-  user: [{ type: mongoose.Schema.Types.ObjectId, ref: "user" }],
+  user: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "user",
+    },
+  ],
 };
 
 export const product = {
@@ -189,11 +204,13 @@ export const product = {
   attributes: Array,
   variants: Array,
   attributeIndex: String,
+
   seo: {
     title: String,
     description: String,
     image: Array,
   },
+
   review: [
     {
       date: { type: Date, default: Date.now },
@@ -203,6 +220,7 @@ export const product = {
       comment: String,
     },
   ],
+
   question: [
     {
       date: { type: Date, default: Date.now },
@@ -212,6 +230,7 @@ export const product = {
       answer: String,
     },
   ],
+
   vat: { type: Number, default: 0 },
   tax: { type: Number, default: 0 },
 };
@@ -239,30 +258,56 @@ export const user = {
   hash: String,
   salt: String,
   isAdmin: { type: Boolean, default: false },
+
   isStaff: {
     status: { type: Boolean, default: false },
     surname: String,
     permissions: Array,
   },
+
   emailVerified: String,
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
   resetPasswordToken: String,
   resetPasswordExpires: Date,
-  orders: [{ type: mongoose.Schema.Types.ObjectId, ref: "order" }],
-  favorite: [{ type: mongoose.Schema.Types.ObjectId, ref: "product" }],
-  refundRequest: [
-    { type: mongoose.Schema.Types.ObjectId, ref: "refundRequest" },
+
+  orders: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "order",
+    },
   ],
-  address: [{ type: mongoose.Schema.Types.ObjectId, ref: "address" }],
+
+  favorite: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "product",
+    },
+  ],
+
+  refundRequest: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "refundRequest",
+    },
+  ],
+
+  address: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "address",
+    },
+  ],
 };
 
+// Website pages schema
 export const webpage = {
   homePage: {
     carousel: {
       background: Array,
       carouselData: Array,
     },
+
     banner: {
       title: String,
       subTitle: String,
@@ -270,22 +315,26 @@ export const webpage = {
       url: String,
       image: Array,
     },
+
     collection: {
       scopeA: {
         title: String,
         url: String,
         image: Array,
       },
+
       scopeB: {
         title: String,
         url: String,
         image: Array,
       },
+
       scopeC: {
         title: String,
         url: String,
         image: Array,
       },
+
       scopeD: {
         title: String,
         url: String,
@@ -293,17 +342,49 @@ export const webpage = {
       },
     },
   },
+
+  // Added missing content page schemas
+  aboutPage: {
+    content: { type: String, default: "" },
+  },
+
+  privacyPage: {
+    content: { type: String, default: "" },
+  },
+
+  termsPage: {
+    content: { type: String, default: "" },
+  },
+
+  returnPolicyPage: {
+    content: { type: String, default: "" },
+  },
+
+  faqPage: {
+    content: { type: String, default: "" },
+  },
 };
 
 export const notification = {
   message: String,
-  createdAt: { type: Date, expires: 604800, default: Date.now },
+  createdAt: {
+    type: Date,
+    expires: 604800,
+    default: Date.now,
+  },
 };
 
 export const refundRequest = {
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: "user" },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "user",
+  },
+
   product: {
-    id: { type: mongoose.Schema.Types.ObjectId, ref: "product" },
+    id: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "product",
+    },
     name: String,
     color: String,
     attribute: String,
@@ -312,6 +393,7 @@ export const refundRequest = {
     vat: Number,
     tax: Number,
   },
+
   refundReason: String,
   status: String,
   attachments: [],
@@ -330,7 +412,12 @@ export const address = {
   state: String,
   zipCode: String,
   country: String,
-  user: { type: mongoose.Schema.Types.ObjectId, ref: "user" },
+
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "user",
+  },
+
   addressType: String,
   addressTitle: String,
 };
