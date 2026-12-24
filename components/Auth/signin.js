@@ -1,3 +1,4 @@
+
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
@@ -6,18 +7,6 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import HeadData from "~/components/Head";
 import { formField } from "~/lib/clientFunctions";
-import classes from "~/styles/signin.module.css";
-import dynamic from "next/dynamic";
-import {
-  Instagram,
-  Person,
-  Pinterest,
-  Twitter,
-  Youtube,
-} from "@styled-icons/bootstrap";
-
-const LoadingButton = dynamic(() => import("~/components/Ui/Button"));
-const Link = dynamic(() => import("next/link"));
 
 export default function SignIn({ popup, hidePopup }) {
   const [state, setState] = useState("");
@@ -26,154 +15,324 @@ export default function SignIn({ popup, hidePopup }) {
   const { data: session } = useSession();
   const { t } = useTranslation();
 
-  // Error messages
+  const data = settings?.settingsData || {};
+  const google = data.login?.google === true;
+  const logo = data.logo?.[0]?.url;
+
   const errors = {
     Signin: "Try signing with a different account.",
     OAuthSignin: "Try signing with a different account.",
-    OAuthCallback: "Try signing with a different account.",
-    OAuthCreateAccount: "Try signing with a different account.",
-    EmailCreateAccount: "Try signing with a different account.",
-    Callback: "Try signing with a different account.",
+    OAuthCallback: "Google authentication failed.",
+    OAuthCreateAccount: "Unable to create your account.",
+    EmailCreateAccount: "Unable to create your account.",
+    Callback: "Authentication failed.",
     OAuthAccountNotLinked:
-      "To confirm your identity, sign in with the same account you used originally.",
+      "Please sign in using the account originally linked to this email.",
     EmailSignin: "Check your email address.",
-    CredentialsSignin:
-      "Sign in failed. Check the details you provided are correct.",
+    CredentialsSignin: "Incorrect email or password.",
     default: "Unable to sign in.",
   };
 
-  const { google } = settings.settingsData.login;
-
-  // Handle credential login
   async function signinProcess(e) {
+    e.preventDefault();
     setState("loading");
+
     try {
-      e.preventDefault();
       const { username, password } = formField(e.target.elements);
+
       const res = await signIn("credentials", {
         redirect: false,
         password,
         username,
       });
 
-      if (res.error) {
-        const errorMessage = errors[res.error] ?? errors.default;
-        toast.error(errorMessage);
-      }
-      if (res.ok) {
+      if (res?.error) {
+        toast.error(errors[res.error] || errors.default);
+      } else if (res?.ok) {
         toast.success("Login successful");
-        if (popup) hidePopup();
+
+        if (popup) {
+          hidePopup();
+        } else {
+          router.push("/");
+        }
       }
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.message || "Login failed");
+    } finally {
+      setState("");
     }
-    setState("");
+  }
+
+  async function googleSignin() {
+    try {
+      await signIn("google", {
+        callbackUrl: "/",
+      });
+    } catch (err) {
+      toast.error("Google login failed. Please try again.");
+    }
   }
 
   useEffect(() => {
     if (session && !popup) {
-      const url = session.user.a ? "/dashboard" : "/";
-      router.push(url);
+      router.push(session.user.a ? "/dashboard" : "/");
     }
-  }, [session]);
+  }, [session, popup, router]);
+
+  const styles = {
+    page: {
+      minHeight: "650px",
+      padding: "55px 20px",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      background: "#f7f8fa",
+      boxSizing: "border-box",
+    },
+
+    card: {
+      width: "100%",
+      maxWidth: "460px",
+      padding: "38px 42px 28px",
+      background: "#ffffff",
+      border: "1px solid #eeeeee",
+      borderRadius: "12px",
+      boxShadow: "0 8px 35px rgba(0,0,0,0.08)",
+      boxSizing: "border-box",
+    },
+
+    brand: {
+      display: "flex",
+      justifyContent: "center",
+      marginBottom: "22px",
+    },
+
+    logo: {
+      width: "240px",
+      height: "75px",
+      objectFit: "contain",
+    },
+
+    heading: {
+      textAlign: "center",
+      marginBottom: "28px",
+    },
+
+    title: {
+      fontSize: "27px",
+      fontWeight: "700",
+      color: "#333333",
+      margin: "0 0 8px",
+    },
+
+    subtitle: {
+      fontSize: "14px",
+      color: "#777777",
+      lineHeight: "1.6",
+      margin: 0,
+    },
+
+    label: {
+      display: "block",
+      fontSize: "14px",
+      fontWeight: "600",
+      color: "#333333",
+      marginBottom: "8px",
+    },
+
+    input: {
+      width: "100%",
+      height: "49px",
+      padding: "0 14px",
+      border: "1px solid #dddddd",
+      borderRadius: "6px",
+      background: "#ffffff",
+      fontSize: "14px",
+      outline: "none",
+      marginBottom: "19px",
+      boxSizing: "border-box",
+    },
+
+    links: {
+      display: "flex",
+      justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: "10px",
+      marginBottom: "22px",
+    },
+
+    link: {
+      color: "#d70020",
+      fontSize: "13px",
+      fontWeight: "600",
+      textDecoration: "none",
+    },
+
+    submit: {
+      width: "100%",
+      height: "49px",
+      border: "none",
+      borderRadius: "6px",
+      background: "#d70020",
+      color: "#ffffff",
+      fontSize: "15px",
+      fontWeight: "700",
+      cursor: state ? "wait" : "pointer",
+    },
+
+    divider: {
+      display: "flex",
+      alignItems: "center",
+      gap: "12px",
+      color: "#999999",
+      fontSize: "12px",
+      margin: "22px 0",
+    },
+
+    line: {
+      flex: 1,
+      height: "1px",
+      background: "#e5e5e5",
+    },
+
+    google: {
+      width: "100%",
+      height: "49px",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: "12px",
+      background: "#ffffff",
+      color: "#333333",
+      border: "1px solid #dadce0",
+      borderRadius: "6px",
+      fontSize: "14px",
+      fontWeight: "600",
+      cursor: "pointer",
+    },
+
+    googleIcon: {
+      fontSize: "21px",
+      fontWeight: "700",
+      color: "#4285f4",
+      fontFamily: "Arial, sans-serif",
+    },
+
+    footer: {
+      borderTop: "1px solid #eeeeee",
+      marginTop: "28px",
+      paddingTop: "17px",
+      textAlign: "center",
+      color: "#888888",
+      fontSize: "12px",
+    },
+  };
 
   return (
     <>
-      <HeadData title="Sign in" />
-      <div className={classes.container}>
-        <div className={classes.card}>
-          {/* LEFT SIDE */}
-          <div className={classes.info}>
-            <div className={classes.icon}>
-              {/* Avatar Added */}
+      <HeadData title="Customer Sign In" />
+
+      <div style={styles.page}>
+        <div style={styles.card}>
+
+          {/* BUSINESS LOGO */}
+          <div style={styles.brand}>
+            {logo && (
               <img
-                src="https://i.pravatar.cc/150?img=12"
-                alt="user avatar"
-                style={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                }}
+                src={logo}
+                alt="Brisbane Surgical Supplies"
+                style={styles.logo}
               />
-            </div>
-
-            <p>{settings.settingsData.description}</p>
-
-            <div className={classes.social}>
-              <a
-                href={settings.settingsData.social.instagram}
-                className={classes.social_icon}
-                aria-label="Instagram"
-              >
-                <Instagram width={24} height={24} />
-              </a>
-              <a
-                href={settings.settingsData.social.twitter}
-                className={classes.social_icon}
-                aria-label="Twitter"
-              >
-                <Twitter width={24} height={24} />
-              </a>
-              <a
-                href={settings.settingsData.social.youtube}
-                className={classes.social_icon}
-                aria-label="Youtube"
-              >
-                <Youtube width={24} height={24} />
-              </a>
-              <a
-                href={settings.settingsData.social.pinterest}
-                className={classes.social_icon}
-                aria-label="Pinterest"
-              >
-                <Pinterest width={24} height={24} />
-              </a>
-            </div>
-          </div>
-
-          {/* RIGHT SIDE */}
-          <div className={classes.form_container}>
-            <h1>{t("signin")}</h1>
-
-            <form className={classes.form} onSubmit={signinProcess}>
-              <input
-                type="email"
-                className="form-control"
-                name="username"
-                placeholder={t("email")}
-                required
-              />
-
-              <input
-                type="password"
-                className="form-control"
-                name="password"
-                placeholder={t("password")}
-                required
-              />
-
-              <div className={classes.reset_link}>
-                <Link href="/reset">{t("forget_your_password?")}</Link> |
-                <Link href="/signup"> {t("create_an_account!")}</Link>
-              </div>
-
-              <LoadingButton text={t("signin")} type="submit" state={state} />
-            </form>
-
-            {google && <span className={classes.hr} />}
-
-            {/* ONLY Google Button - Facebook removed */}
-            {google && (
-              <button
-                variant="outline"
-                onClick={async () => await signIn("google")}
-                className={classes.google}
-              >
-                {t("signin_with_google")}
-              </button>
             )}
           </div>
+
+          {/* HEADING */}
+          <div style={styles.heading}>
+            <h1 style={styles.title}>Welcome Back</h1>
+            <p style={styles.subtitle}>
+              Sign in to your Brisbane Surgical Supplies account
+            </p>
+          </div>
+
+          {/* EMAIL AND PASSWORD LOGIN */}
+          <form onSubmit={signinProcess}>
+
+            <label style={styles.label}>
+              Email Address
+            </label>
+
+            <input
+              type="email"
+              name="username"
+              placeholder="Enter your email address"
+              autoComplete="email"
+              required
+              style={styles.input}
+            />
+
+            <label style={styles.label}>
+              Password
+            </label>
+
+            <input
+              type="password"
+              name="password"
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              required
+              style={styles.input}
+            />
+
+            <div style={styles.links}>
+              <a href="/reset" style={styles.link}>
+                Forgot Password?
+              </a>
+
+              <a href="/signup" style={styles.link}>
+                Create an Account
+              </a>
+            </div>
+
+            <button
+              type="submit"
+              disabled={!!state}
+              style={styles.submit}
+            >
+              {state ? "SIGNING IN..." : "SIGN IN"}
+            </button>
+
+          </form>
+
+          {/* GOOGLE LOGIN */}
+          {google && (
+            <>
+              <div style={styles.divider}>
+                <span style={styles.line}></span>
+                OR
+                <span style={styles.line}></span>
+              </div>
+
+              <button
+                type="button"
+                onClick={googleSignin}
+                style={styles.google}
+              >
+                <span style={styles.googleIcon}>G</span>
+                Continue with Google
+              </button>
+            </>
+          )}
+
+          {/* FOOTER */}
+          <div style={styles.footer}>
+            <p style={{ margin: "0 0 5px", fontWeight: "600" }}>
+              Secure Customer Access
+            </p>
+
+            © {new Date().getFullYear()} Brisbane Surgical Supplies
+          </div>
+
         </div>
       </div>
     </>
