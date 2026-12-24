@@ -1,13 +1,14 @@
 
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import HeadData from "~/components/Head";
 import { formField } from "~/lib/clientFunctions";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 
 const LoadingButton = dynamic(() => import("~/components/Ui/Button"));
 
@@ -27,43 +28,14 @@ export default function SignIn({ popup, hidePopup }) {
   const settingsData = settings?.settingsData || {};
   const google = settingsData.login?.google === true;
   const logo = settingsData.logo?.[0]?.url;
+  const social = settingsData.social || {};
 
-  // Your checkout page stores selected products in cart.items.
-  const cartItems = cartData?.items || [];
-  const hasCartItems = Array.isArray(cartItems) && cartItems.length > 0;
+  // Selected products from Redux cart.
+  const cartItems = Array.isArray(cartData?.items)
+    ? cartData.items
+    : [];
 
-  const getDestination = (user) => {
-    const callbackUrl = router.query.callbackUrl;
-
-    // Checkout always takes priority when requested.
-    if (
-      callbackUrl === "/checkout" ||
-      callbackUrl?.startsWith("/checkout?")
-    ) {
-      return "/checkout";
-    }
-
-    // If products are selected, continue to checkout.
-    if (hasCartItems) {
-      return "/checkout";
-    }
-
-    // Admin dashboard.
-    if (user?.a) {
-      return "/dashboard";
-    }
-
-    // Safe internal callback URL.
-    if (
-      typeof callbackUrl === "string" &&
-      callbackUrl.startsWith("/") &&
-      !callbackUrl.startsWith("//")
-    ) {
-      return callbackUrl;
-    }
-
-    return "/";
-  };
+  const hasCartItems = cartItems.length > 0;
 
   const errors = {
     Signin: "Try signing with a different account.",
@@ -79,6 +51,45 @@ export default function SignIn({ popup, hidePopup }) {
     default: "Unable to sign in.",
   };
 
+  // Determine the correct destination after authentication.
+  const getDestination = useCallback(
+    (user) => {
+      const callbackUrl = router.query.callbackUrl;
+
+      // Preserve an explicit checkout request.
+      if (
+        typeof callbackUrl === "string" &&
+        (callbackUrl === "/checkout" ||
+          callbackUrl.startsWith("/checkout?"))
+      ) {
+        return "/checkout";
+      }
+
+      // Selected products take priority.
+      if (hasCartItems) {
+        return "/checkout";
+      }
+
+      // Admin users.
+      if (user?.a) {
+        return "/dashboard";
+      }
+
+      // Allow safe internal callback URLs.
+      if (
+        typeof callbackUrl === "string" &&
+        callbackUrl.startsWith("/") &&
+        !callbackUrl.startsWith("//")
+      ) {
+        return callbackUrl;
+      }
+
+      return "/";
+    },
+    [router.query.callbackUrl, hasCartItems]
+  );
+
+  // Credentials login.
   async function signinProcess(e) {
     e.preventDefault();
 
@@ -89,7 +100,7 @@ export default function SignIn({ popup, hidePopup }) {
     try {
       const { username, password } = formField(e.target.elements);
 
-      const destination = getDestination();
+      const destination = getDestination(session?.user);
 
       const response = await signIn("credentials", {
         redirect: false,
@@ -100,28 +111,28 @@ export default function SignIn({ popup, hidePopup }) {
 
       if (!response?.ok) {
         toast.error(errors[response?.error] || errors.default);
-        setState("");
         return;
       }
 
       toast.success("Login successful!");
 
-      hasRedirected.current = true;
-
-      // Navigate directly after successful authentication.
       if (popup) {
         hidePopup?.();
       }
 
+      hasRedirected.current = true;
+
       await router.replace(destination);
     } catch (error) {
-      toast.error(error?.message || "Unable to sign in.");
+      toast.error(
+        error?.message || "Unable to sign in. Please try again."
+      );
     } finally {
       setState("");
     }
   }
 
-  // Handle users who are already authenticated.
+  // Redirect an already authenticated customer.
   useEffect(() => {
     if (
       !router.isReady ||
@@ -136,18 +147,18 @@ export default function SignIn({ popup, hidePopup }) {
 
     router.replace(getDestination(session.user));
   }, [
-    router.isReady,
-    router.query.callbackUrl,
-    sessionStatus,
+    router,
     session,
-    hasCartItems,
+    sessionStatus,
+    getDestination,
   ]);
 
+  // Preserve checkout callback during registration.
   const signupUrl = hasCartItems
     ? "/signup?callbackUrl=%2Fcheckout"
-    : router.query.callbackUrl
+    : typeof router.query.callbackUrl === "string"
       ? `/signup?callbackUrl=${encodeURIComponent(
-          String(router.query.callbackUrl)
+          router.query.callbackUrl
         )}`
       : "/signup";
 
@@ -158,6 +169,7 @@ export default function SignIn({ popup, hidePopup }) {
       <main className="signin-page">
         <div className="signin-card">
 
+          {/* LOGO */}
           <div className="logo-area">
             {logo ? (
               <img
@@ -173,32 +185,46 @@ export default function SignIn({ popup, hidePopup }) {
             )}
           </div>
 
+          {/* HEADING */}
           <div className="heading">
-            <div className="welcome-label">WELCOME BACK</div>
+            <div className="welcome-label">
+              WELCOME BACK
+            </div>
+
             <h1>Sign in to your account</h1>
+
             <p>
-              Welcome back! Please enter your details to continue.
+              Welcome back! Enter your details to access
+              your Brisbane Surgical Supplies account.
             </p>
           </div>
 
+          {/* CART NOTICE */}
           {hasCartItems && (
             <div className="cart-notice">
-              <span className="cart-icon">🛒</span>
+              <div className="cart-icon">🛒</div>
+
               <div>
-                <strong>Your shopping cart is ready</strong>
+                <strong>Your shopping cart is ready!</strong>
                 <p>
-                  {cartItems.length}{" "}
-                  {cartItems.length === 1 ? "product" : "products"}{" "}
-                  selected. Sign in to continue to checkout.
+                  You have {cartItems.length} selected{" "}
+                  {cartItems.length === 1 ? "product" : "products"}.
+                  Sign in to continue to checkout.
                 </p>
               </div>
             </div>
           )}
 
-          <form className="signin-form" onSubmit={signinProcess}>
-
+          {/* LOGIN FORM */}
+          <form
+            className="signin-form"
+            onSubmit={signinProcess}
+          >
             <div className="field">
-              <label htmlFor="username">Email address</label>
+              <label htmlFor="username">
+                Email Address
+              </label>
+
               <input
                 id="username"
                 type="email"
@@ -210,7 +236,9 @@ export default function SignIn({ popup, hidePopup }) {
             </div>
 
             <div className="field">
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">
+                Password
+              </label>
 
               <div className="password-box">
                 <input
@@ -225,7 +253,9 @@ export default function SignIn({ popup, hidePopup }) {
                 <button
                   type="button"
                   className="show-password"
-                  onClick={() => setShowPassword(!showPassword)}
+                  onClick={() =>
+                    setShowPassword((previous) => !previous)
+                  }
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
@@ -233,7 +263,9 @@ export default function SignIn({ popup, hidePopup }) {
             </div>
 
             <div className="forgot-row">
-              <a href="/reset">Forgot password?</a>
+              <Link href="/reset">
+                Forgot password?
+              </Link>
             </div>
 
             <div className="login-button">
@@ -245,6 +277,7 @@ export default function SignIn({ popup, hidePopup }) {
             </div>
           </form>
 
+          {/* GOOGLE LOGIN */}
           {google && (
             <>
               <div className="divider">
@@ -260,26 +293,49 @@ export default function SignIn({ popup, hidePopup }) {
                   })
                 }
               >
-                <svg width="20" height="20" viewBox="0 0 48 48">
-                  <path fill="#FFC107" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/>
-                  <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44z"/>
-                  <path fill="#4A90E2" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"/>
-                  <path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.9-5.9C34.1 6 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/>
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 48 48"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#FFC107"
+                    d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44z"
+                  />
+                  <path
+                    fill="#4A90E2"
+                    d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M24 12.1c3 0 5.7 1 7.8 3.1l5.9-5.9C34.1 6 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"
+                  />
                 </svg>
+
                 Continue with Google
               </button>
             </>
           )}
 
+          {/* SIGNUP */}
           <div className="signup-row">
             Don&apos;t have an account?
-            <a href={signupUrl}>Create an account</a>
+            <Link href={signupUrl}>
+              Create an account
+            </Link>
           </div>
 
+          {/* SECURITY */}
           <div className="security-note">
             <span>🔒</span>
             Secure sign in · Brisbane Surgical Supplies
           </div>
+
         </div>
       </main>
 
@@ -297,7 +353,7 @@ export default function SignIn({ popup, hidePopup }) {
           width: 100%;
           max-width: 465px;
           padding: 42px 42px 35px;
-          background: #fff;
+          background: #ffffff;
           border: 1px solid #e8efee;
           border-radius: 17px;
           box-shadow: 0 15px 50px rgba(10, 75, 73, 0.09);
@@ -420,7 +476,7 @@ export default function SignIn({ popup, hidePopup }) {
         .field input:focus {
           border-color: #078f8c;
           box-shadow: 0 0 0 3px rgba(7,143,140,.09);
-          background: #fff;
+          background: #ffffff;
         }
 
         .field input::placeholder {
@@ -472,7 +528,7 @@ export default function SignIn({ popup, hidePopup }) {
           border-radius: 8px;
           background: #078f8c;
           border: 1px solid #078f8c;
-          color: #fff;
+          color: #ffffff;
           font-weight: 700;
           transition: .2s ease;
         }
@@ -507,7 +563,7 @@ export default function SignIn({ popup, hidePopup }) {
           align-items: center;
           justify-content: center;
           gap: 11px;
-          background: #fff;
+          background: #ffffff;
           border: 1px solid #dce7e5;
           border-radius: 8px;
           color: #354b49;
@@ -555,7 +611,7 @@ export default function SignIn({ popup, hidePopup }) {
         @media (max-width: 520px) {
           .signin-page {
             padding: 18px 12px;
-            background: #fff;
+            background: #ffffff;
           }
 
           .signin-card {
