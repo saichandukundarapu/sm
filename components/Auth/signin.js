@@ -5,12 +5,15 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import Link from "next/link";
+
 import HeadData from "~/components/Head";
 import { formField } from "~/lib/clientFunctions";
 
 export default function SignIn({ popup, hidePopup }) {
   const [state, setState] = useState("");
   const router = useRouter();
+
   const settings = useSelector((state) => state.settings);
   const { data: session } = useSession();
   const { t } = useTranslation();
@@ -33,6 +36,7 @@ export default function SignIn({ popup, hidePopup }) {
     default: "Unable to sign in.",
   };
 
+  // Manual email and password login
   async function signinProcess(e) {
     e.preventDefault();
     setState("loading");
@@ -64,6 +68,7 @@ export default function SignIn({ popup, hidePopup }) {
     }
   }
 
+  // Google authentication
   async function googleSignin() {
     try {
       await signIn("google", {
@@ -74,12 +79,15 @@ export default function SignIn({ popup, hidePopup }) {
     }
   }
 
+  // Redirect authenticated users
   useEffect(() => {
     if (session && !popup) {
-      router.push(session.user.a ? "/dashboard" : "/");
+      const url = session.user.a ? "/dashboard" : "/";
+      router.push(url);
     }
   }, [session, popup, router]);
 
+  // Inline styles
   const styles = {
     page: {
       minHeight: "650px",
@@ -250,19 +258,21 @@ export default function SignIn({ popup, hidePopup }) {
           {/* HEADING */}
           <div style={styles.heading}>
             <h1 style={styles.title}>Welcome Back</h1>
+
             <p style={styles.subtitle}>
               Sign in to your Brisbane Surgical Supplies account
             </p>
           </div>
 
-          {/* EMAIL AND PASSWORD LOGIN */}
+          {/* MANUAL LOGIN */}
           <form onSubmit={signinProcess}>
 
-            <label style={styles.label}>
+            <label style={styles.label} htmlFor="username">
               Email Address
             </label>
 
             <input
+              id="username"
               type="email"
               name="username"
               placeholder="Enter your email address"
@@ -271,11 +281,12 @@ export default function SignIn({ popup, hidePopup }) {
               style={styles.input}
             />
 
-            <label style={styles.label}>
+            <label style={styles.label} htmlFor="password">
               Password
             </label>
 
             <input
+              id="password"
               type="password"
               name="password"
               placeholder="Enter your password"
@@ -284,14 +295,15 @@ export default function SignIn({ popup, hidePopup }) {
               style={styles.input}
             />
 
+            {/* INTERNAL NEXT.JS LINKS */}
             <div style={styles.links}>
-              <a href="/reset" style={styles.link}>
+              <Link href="/reset" style={styles.link}>
                 Forgot Password?
-              </a>
+              </Link>
 
-              <a href="/signup" style={styles.link}>
+              <Link href="/signup" style={styles.link}>
                 Create an Account
-              </a>
+              </Link>
             </div>
 
             <button
