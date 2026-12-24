@@ -24,293 +24,6 @@ const emptyAddress = {
   country: "Australia",
 };
 
-const styles = {
-  page: {
-    minHeight: "100vh",
-    background: "#f4f7fb",
-    padding: "48px 16px 70px",
-    color: "#172b4d",
-  },
-  container: {
-    maxWidth: "1180px",
-    margin: "0 auto",
-  },
-  header: {
-    marginBottom: "30px",
-  },
-  eyebrow: {
-    color: "#078b87",
-    fontSize: "12px",
-    fontWeight: 800,
-    letterSpacing: "1.8px",
-    textTransform: "uppercase",
-    marginBottom: "9px",
-  },
-  title: {
-    color: "#102a43",
-    fontSize: "clamp(27px, 4vw, 36px)",
-    fontWeight: 800,
-    letterSpacing: "-1px",
-    margin: "0 0 9px",
-  },
-  subtitle: {
-    color: "#718096",
-    fontSize: "15px",
-    lineHeight: 1.7,
-    margin: 0,
-  },
-  layout: {
-    display: "grid",
-    gridTemplateColumns: "minmax(0, 1.55fr) minmax(310px, 0.85fr)",
-    gap: "25px",
-    alignItems: "start",
-  },
-  card: {
-    background: "#ffffff",
-    border: "1px solid #e6edf3",
-    borderRadius: "18px",
-    padding: "28px",
-    boxShadow: "0 8px 30px rgba(16,42,67,0.045)",
-    minWidth: 0,
-  },
-  sectionTitle: {
-    color: "#183b56",
-    fontSize: "17px",
-    fontWeight: 800,
-    margin: "0 0 6px",
-  },
-  sectionDescription: {
-    color: "#8493a5",
-    fontSize: "13px",
-    margin: "0 0 22px",
-    lineHeight: 1.6,
-  },
-  optionGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    gap: "13px",
-    marginBottom: "26px",
-  },
-  option: {
-    textAlign: "left",
-    width: "100%",
-    minHeight: "112px",
-    padding: "17px",
-    borderRadius: "13px",
-    cursor: "pointer",
-    transition: "all 0.2s ease",
-    fontFamily: "inherit",
-  },
-  optionTitle: {
-    display: "block",
-    fontSize: "14px",
-    fontWeight: 800,
-    marginBottom: "7px",
-  },
-  optionDescription: {
-    display: "block",
-    fontSize: "12px",
-    lineHeight: 1.6,
-  },
-  divider: {
-    height: "1px",
-    background: "#edf1f5",
-    border: 0,
-    margin: "24px 0",
-  },
-  fieldGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    gap: "16px",
-  },
-  field: {
-    marginBottom: "17px",
-    minWidth: 0,
-  },
-  label: {
-    display: "block",
-    color: "#34495e",
-    fontSize: "12px",
-    fontWeight: 750,
-    marginBottom: "8px",
-  },
-  input: {
-    width: "100%",
-    height: "47px",
-    border: "1px solid #dce5ed",
-    borderRadius: "9px",
-    padding: "0 13px",
-    color: "#243b53",
-    background: "#ffffff",
-    outline: "none",
-    fontSize: "13px",
-    boxSizing: "border-box",
-    transition: "border 0.2s ease",
-    fontFamily: "inherit",
-  },
-  fullWidth: {
-    gridColumn: "1 / -1",
-  },
-  info: {
-    background: "#eff8fb",
-    border: "1px solid #d9edf3",
-    borderRadius: "11px",
-    padding: "15px",
-    color: "#426477",
-    fontSize: "12px",
-    lineHeight: 1.7,
-    marginTop: "10px",
-    marginBottom: "19px",
-  },
-  submit: {
-    width: "100%",
-    minHeight: "51px",
-    border: 0,
-    borderRadius: "10px",
-    background: "#087f83",
-    color: "#ffffff",
-    fontSize: "14px",
-    fontWeight: 800,
-    cursor: "pointer",
-    boxShadow: "0 6px 16px rgba(8,127,131,0.18)",
-    transition: "all 0.2s ease",
-  },
-  summaryCard: {
-    position: "sticky",
-    top: "22px",
-  },
-  summaryHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "22px",
-    gap: "10px",
-  },
-  itemCount: {
-    background: "#eaf6f5",
-    color: "#087f83",
-    fontSize: "11px",
-    fontWeight: 800,
-    padding: "6px 10px",
-    borderRadius: "20px",
-    whiteSpace: "nowrap",
-  },
-  productList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "16px",
-  },
-  product: {
-    display: "flex",
-    alignItems: "center",
-    gap: "12px",
-    minWidth: 0,
-  },
-  productImage: {
-    width: "62px",
-    height: "62px",
-    borderRadius: "10px",
-    background: "#f4f7fa",
-    border: "1px solid #edf1f5",
-    overflow: "hidden",
-    flexShrink: 0,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  productDetails: {
-    flex: 1,
-    minWidth: 0,
-  },
-  productName: {
-    color: "#243b53",
-    fontSize: "13px",
-    fontWeight: 750,
-    margin: "0 0 5px",
-    lineHeight: 1.5,
-    overflowWrap: "anywhere",
-  },
-  productMeta: {
-    color: "#8795a5",
-    fontSize: "11px",
-    margin: 0,
-    lineHeight: 1.6,
-  },
-  productPrice: {
-    color: "#183b56",
-    fontSize: "13px",
-    fontWeight: 800,
-    whiteSpace: "nowrap",
-  },
-  priceRow: {
-    display: "flex",
-    justifyContent: "space-between",
-    gap: "12px",
-    marginBottom: "14px",
-    color: "#718096",
-    fontSize: "13px",
-  },
-  totalRow: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "12px",
-    paddingTop: "19px",
-    marginTop: "5px",
-    borderTop: "1px solid #e9eef3",
-  },
-  totalLabel: {
-    color: "#183b56",
-    fontSize: "15px",
-    fontWeight: 800,
-  },
-  totalValue: {
-    color: "#087f83",
-    fontSize: "24px",
-    fontWeight: 850,
-    letterSpacing: "-0.7px",
-  },
-  coupon: {
-    display: "flex",
-    gap: "8px",
-    marginTop: "23px",
-  },
-  couponInput: {
-    flex: 1,
-    minWidth: 0,
-    height: "44px",
-    border: "1px solid #dce5ed",
-    borderRadius: "8px",
-    padding: "0 11px",
-    outline: "none",
-    fontSize: "12px",
-    color: "#243b53",
-  },
-  couponButton: {
-    border: 0,
-    borderRadius: "8px",
-    padding: "0 14px",
-    background: "#183b56",
-    color: "#fff",
-    fontSize: "12px",
-    fontWeight: 750,
-    cursor: "pointer",
-    whiteSpace: "nowrap",
-  },
-  secureNote: {
-    display: "flex",
-    alignItems: "center",
-    gap: "9px",
-    background: "#f7fafc",
-    borderRadius: "9px",
-    padding: "12px",
-    marginTop: "20px",
-    color: "#75869a",
-    fontSize: "11px",
-    lineHeight: 1.6,
-  },
-};
-
 const Checkout = () => {
   const cartData = useSelector((state) => state.cart);
   const settings = useSelector((state) => state.settings);
@@ -330,6 +43,7 @@ const Checkout = () => {
   const [loading, setLoading] = useState(false);
   const [checkoutMode, setCheckoutMode] = useState("guest");
 
+  // Prefill member details
   useEffect(() => {
     if (status === "authenticated" && session?.user) {
       setCheckoutMode("member");
@@ -342,6 +56,7 @@ const Checkout = () => {
     }
   }, [session, status]);
 
+  // Restore saved cart billing information
   useEffect(() => {
     if (cartData?.billingInfo?.fullName) {
       setCustomer((previous) => ({
@@ -404,6 +119,7 @@ const Checkout = () => {
       discountPrice
   );
 
+  // Coupon functionality
   const checkCoupon = async () => {
     if (!couponCode.trim()) {
       return toast.warning("Please enter a coupon code");
@@ -431,6 +147,12 @@ const Checkout = () => {
     }
   };
 
+  // Membership sign-in
+  const openMembershipCheckout = () => {
+    router.push("/signin?callbackUrl=%2Fcheckout");
+  };
+
+  // Submit order
   const submitOrder = async (e) => {
     e.preventDefault();
 
@@ -530,25 +252,7 @@ const Checkout = () => {
     }
   };
 
-  const openMembershipCheckout = () => {
-    router.push("/signin?callbackUrl=%2Fcheckout");
-  };
-
-  const selectedOption = (mode) => ({
-    ...styles.option,
-    border:
-      checkoutMode === mode
-        ? "2px solid #078b87"
-        : "1px solid #e1e9ef",
-    background:
-      checkoutMode === mode ? "#f0faf9" : "#ffffff",
-    color: "#183b56",
-    boxShadow:
-      checkoutMode === mode
-        ? "0 5px 16px rgba(8,127,131,0.08)"
-        : "none",
-  });
-
+  // Reusable form field
   const renderField = (
     label,
     name,
@@ -556,412 +260,1829 @@ const Checkout = () => {
     type = "text",
     fullWidth = false
   ) => (
-    <div
-      style={{
-        ...styles.field,
-        ...(fullWidth ? styles.fullWidth : {}),
-      }}
-    >
-      <label style={styles.label}>
-        {label} *
+    <div className={`premium-field ${fullWidth ? "field-full" : ""}`}>
+      <label htmlFor={`checkout-${name}`}>
+        {label} <span>*</span>
       </label>
 
       <input
-        style={styles.input}
+        id={`checkout-${name}`}
         type={type}
         name={name}
         value={customer[name]}
         onChange={handleChange}
         placeholder={placeholder}
         required
-        onFocus={(e) => {
-          e.currentTarget.style.borderColor = "#078b87";
-          e.currentTarget.style.boxShadow =
-            "0 0 0 3px rgba(8,139,135,0.08)";
-        }}
-        onBlur={(e) => {
-          e.currentTarget.style.borderColor = "#dce5ed";
-          e.currentTarget.style.boxShadow = "none";
-        }}
       />
     </div>
   );
 
+  const itemCount = (cartData.items || []).reduce(
+    (total, item) => total + Number(item.qty || 0),
+    0
+  );
+
   return (
     <>
-      <HeadData title="Checkout" />
+      <HeadData title="Premium Checkout | Brisbane Surgical Supplies" />
 
-      <main style={styles.page}>
-        <div style={styles.container}>
-          <header style={styles.header}>
-            <div style={styles.eyebrow}>
-              BRISBANE SURGICAL SUPPLIES
-            </div>
+      <main className="premium-checkout">
+        <div className="checkout-container">
 
-            <h1 style={styles.title}>
-              Complete Your Order
-            </h1>
+          {/* PREMIUM HEADER */}
+          <header className="checkout-header">
+            <div className="header-copy">
+              <div className="brand-label">
+                <span className="brand-line" />
+                BRISBANE SURGICAL SUPPLIES
+              </div>
 
-            <p style={styles.subtitle}>
-              Provide your details and review your order before submitting.
-            </p>
-          </header>
+              <h1>
+                Complete Your
+                <span> Order.</span>
+              </h1>
 
-          <div style={styles.layout}>
-            {/* LEFT: CUSTOMER DETAILS */}
-            <section style={styles.card}>
-              <h2 style={styles.sectionTitle}>
-                Customer Details
-              </h2>
-
-              <p style={styles.sectionDescription}>
-                Choose your preferred checkout method.
+              <p>
+                A seamless and secure way to request your
+                professional medical and surgical supplies.
               </p>
 
+              <div className="header-trust">
+                <span>
+                  <i>✓</i> Professional service
+                </span>
+                <span>
+                  <i>✓</i> Dedicated support
+                </span>
+              </div>
+            </div>
+
+            <div className="header-art">
+              <div className="art-glow" />
+
+              <div className="art-orbit orbit-one" />
+              <div className="art-orbit orbit-two" />
+
+              <div className="medical-illustration">
+                <svg
+                  viewBox="0 0 240 240"
+                  width="100%"
+                  height="100%"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-label="Medical cross illustration"
+                  role="img"
+                >
+                  <defs>
+                    <linearGradient id="goldPrism" x1="30" y1="20" x2="210" y2="210">
+                      <stop stopColor="#FFF0BF" />
+                      <stop offset=".45" stopColor="#D5AE60" />
+                      <stop offset="1" stopColor="#92713A" />
+                    </linearGradient>
+
+                    <linearGradient id="glassPrism" x1="20" y1="10" x2="200" y2="210">
+                      <stop stopColor="#FFFFFF" stopOpacity=".95" />
+                      <stop offset="1" stopColor="#D6B56D" stopOpacity=".3" />
+                    </linearGradient>
+                  </defs>
+
+                  <circle
+                    cx="120"
+                    cy="120"
+                    r="88"
+                    stroke="url(#goldPrism)"
+                    strokeWidth="1.5"
+                    strokeDasharray="5 8"
+                  />
+
+                  <circle
+                    cx="120"
+                    cy="120"
+                    r="68"
+                    fill="url(#glassPrism)"
+                    fillOpacity=".15"
+                    stroke="#D6B56D"
+                    strokeOpacity=".55"
+                  />
+
+                  <path
+                    d="M100 62H140V100H178V140H140V178H100V140H62V100H100V62Z"
+                    fill="url(#goldPrism)"
+                    stroke="#F8E7BC"
+                    strokeWidth="2"
+                  />
+
+                  <path
+                    d="M120 74V166M74 120H166"
+                    stroke="#FFFFFF"
+                    strokeOpacity=".35"
+                    strokeWidth="2"
+                  />
+
+                  <circle cx="42" cy="77" r="5" fill="#D6B56D" />
+                  <circle cx="192" cy="58" r="4" fill="#B8A2DA" />
+                  <circle cx="199" cy="171" r="6" fill="#A8DAD6" />
+                  <circle cx="54" cy="181" r="3" fill="#D6B56D" />
+
+                  <path
+                    d="M35 121L49 121L56 106L68 139L78 120L91 120"
+                    stroke="#D6B56D"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+
+              <div className="art-caption">
+                <span className="caption-dot" />
+                PROFESSIONAL HEALTHCARE SUPPLIES
+              </div>
+            </div>
+          </header>
+
+          {/* PROGRESS INDICATOR */}
+          <div className="checkout-progress">
+            <div className="progress-step active">
+              <span className="step-number">01</span>
+              <span>Customer details</span>
+            </div>
+
+            <div className="progress-connector" />
+
+            <div className="progress-step">
+              <span className="step-number">02</span>
+              <span>Order review</span>
+            </div>
+
+            <div className="progress-connector" />
+
+            <div className="progress-step">
+              <span className="step-number">03</span>
+              <span>Confirmation</span>
+            </div>
+          </div>
+
+          <div className="checkout-layout">
+
+            {/* LEFT COLUMN */}
+            <section className="checkout-main-card">
+
+              <div className="section-heading">
+                <div className="section-icon">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M20 21V19C20 16.8 18.2 15 16 15H8C5.8 15 4 16.8 4 19V21M12 11C14.2 11 16 9.2 16 7S14.2 3 12 3 8 4.8 8 7 9.8 11 12 11Z"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+
+                <div>
+                  <h2>Customer Information</h2>
+                  <p>Choose your preferred checkout experience.</p>
+                </div>
+              </div>
+
+              {/* CHECKOUT OPTIONS */}
               {status !== "authenticated" && (
-                <div style={styles.optionGrid}>
+                <div className="checkout-options">
+
                   <button
                     type="button"
-                    style={selectedOption("guest")}
+                    className={`checkout-option ${
+                      checkoutMode === "guest" ? "selected" : ""
+                    }`}
                     onClick={() => setCheckoutMode("guest")}
                   >
-                    <span style={styles.optionTitle}>
-                      {checkoutMode === "guest" ? "✓ " : ""}
-                      Continue as Guest
-                    </span>
+                    <div className="option-top">
+                      <div className="option-icon guest-icon">
+                        <svg viewBox="0 0 24 24" fill="none">
+                          <path
+                            d="M20 21V19C20 16.8 18.2 15 16 15H8C5.8 15 4 16.8 4 19V21M12 11C14.2 11 16 9.2 16 7S14.2 3 12 3 8 4.8 8 7 9.8 11 12 11Z"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </div>
 
-                    <span style={styles.optionDescription}>
-                      Place your order without creating an account.
-                    </span>
+                      <span className="option-radio">
+                        {checkoutMode === "guest" ? "✓" : ""}
+                      </span>
+                    </div>
+
+                    <strong>Guest Checkout</strong>
+                    <small>
+                      Quick order request without creating an account.
+                    </small>
+
+                    <span className="option-tag">QUICK & SIMPLE</span>
                   </button>
 
                   <button
                     type="button"
-                    style={{
-                      ...styles.option,
-                      border: "1px solid #dce5ed",
-                      background: "#fff",
-                      color: "#183b56",
-                    }}
+                    className="checkout-option membership-option"
                     onClick={openMembershipCheckout}
                   >
-                    <span style={styles.optionTitle}>
-                      Membership Checkout
-                    </span>
+                    <div className="option-top">
+                      <div className="option-icon member-icon">
+                        <svg viewBox="0 0 24 24" fill="none">
+                          <path
+                            d="M12 3L20 7V12C20 17 16.5 20 12 22C7.5 20 4 17 4 12V7L12 3Z"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M9 12L11 14L15 10"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </div>
 
-                    <span style={styles.optionDescription}>
-                      Sign in or create an account to manage your orders.
+                      <span className="membership-badge">
+                        MEMBER
+                      </span>
+                    </div>
+
+                    <strong>Membership Checkout</strong>
+                    <small>
+                      Sign in or register to manage your orders.
+                    </small>
+
+                    <span className="option-tag gold-tag">
+                      PERSONAL ACCOUNT
                     </span>
                   </button>
                 </div>
               )}
 
               {status === "authenticated" && (
-                <div style={styles.info}>
-                  <strong>Membership Checkout</strong>
-                  <br />
-                  You are signed in as {session?.user?.email}.
-                  Your order will be associated with your account.
+                <div className="member-welcome">
+                  <div className="welcome-icon">✓</div>
+
+                  <div>
+                    <strong>Welcome back!</strong>
+                    <p>
+                      Signed in as {session?.user?.email}
+                    </p>
+                  </div>
+
+                  <span className="member-label">MEMBER</span>
                 </div>
               )}
 
               {checkoutMode === "guest" &&
                 status !== "authenticated" && (
-                  <div style={styles.info}>
-                    Guest checkout selected. You can submit your order
-                    without creating a membership account.
+                  <div className="checkout-notice">
+                    <span className="notice-icon">i</span>
+                    You can submit your order without creating an account.
                   </div>
                 )}
 
+              {/* FORM */}
               {(checkoutMode === "guest" ||
                 (checkoutMode === "member" &&
                   status === "authenticated")) && (
                 <form onSubmit={submitOrder}>
-                  <hr style={styles.divider} />
 
-                  <h3 style={styles.sectionTitle}>
-                    Contact Information
-                  </h3>
+                  <div className="form-section">
+                    <div className="form-section-title">
+                      <span>01</span>
+                      Contact details
+                    </div>
 
-                  <p style={styles.sectionDescription}>
-                    Enter the details our team can use to contact you.
-                  </p>
+                    <div className="field-grid">
+                      {renderField(
+                        "Full name",
+                        "fullName",
+                        "Enter your full name",
+                        "text",
+                        true
+                      )}
 
-                  <div style={styles.fieldGrid}>
-                    {renderField(
-                      "Full Name",
-                      "fullName",
-                      "Your full name",
-                      "text",
-                      true
-                    )}
+                      {renderField(
+                        "Email address",
+                        "email",
+                        "name@example.com",
+                        "email"
+                      )}
 
-                    {renderField(
-                      "Email Address",
-                      "email",
-                      "you@example.com",
-                      "email"
-                    )}
-
-                    {renderField(
-                      "Phone Number",
-                      "phone",
-                      "Your contact number",
-                      "tel"
-                    )}
+                      {renderField(
+                        "Phone number",
+                        "phone",
+                        "Enter phone number",
+                        "tel"
+                      )}
+                    </div>
                   </div>
 
-                  <hr style={styles.divider} />
+                  <div className="form-section">
+                    <div className="form-section-title">
+                      <span>02</span>
+                      Delivery address
+                    </div>
 
-                  <h3 style={styles.sectionTitle}>
-                    Delivery Address
-                  </h3>
+                    <div className="field-grid">
+                      {renderField(
+                        "Street address",
+                        "house",
+                        "House number and street",
+                        "text",
+                        true
+                      )}
 
-                  <p style={styles.sectionDescription}>
-                    Where should we arrange delivery for your order?
-                  </p>
+                      {renderField(
+                        "Suburb / City",
+                        "city",
+                        "Enter suburb or city"
+                      )}
 
-                  <div style={styles.fieldGrid}>
-                    {renderField(
-                      "Street Address",
-                      "house",
-                      "House number and street",
-                      "text",
-                      true
-                    )}
+                      {renderField(
+                        "State",
+                        "state",
+                        "Enter state"
+                      )}
 
-                    {renderField(
-                      "Suburb / City",
-                      "city",
-                      "Enter suburb or city"
-                    )}
+                      {renderField(
+                        "Postcode",
+                        "zipCode",
+                        "Enter postcode"
+                      )}
 
-                    {renderField(
-                      "State",
-                      "state",
-                      "Enter state"
-                    )}
-
-                    {renderField(
-                      "Postcode",
-                      "zipCode",
-                      "Enter postcode"
-                    )}
-
-                    {renderField(
-                      "Country",
-                      "country",
-                      "Enter country",
-                      "text",
-                      true
-                    )}
+                      {renderField(
+                        "Country",
+                        "country",
+                        "Enter country",
+                        "text",
+                        true
+                      )}
+                    </div>
                   </div>
 
-                  <div style={styles.info}>
-                    <strong>Order request information</strong>
-                    <br />
-                    This is an order request, not an online payment.
-                    Our team will contact you to confirm availability,
-                    delivery and purchase details.
+                  <div className="order-notice">
+                    <div className="notice-shield">
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <path
+                          d="M12 3L20 7V12C20 17 16.5 20 12 22C7.5 20 4 17 4 12V7L12 3Z"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                        />
+                        <path
+                          d="M9 12L11 14L15 10"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+
+                    <div>
+                      <strong>Order request information</strong>
+                      <p>
+                        This is not an online payment. Our team will
+                        contact you to confirm availability, delivery
+                        and purchase details.
+                      </p>
+                    </div>
                   </div>
 
                   <button
                     type="submit"
+                    className="submit-order"
                     disabled={loading || status === "loading"}
-                    style={{
-                      ...styles.submit,
-                      opacity: loading ? 0.7 : 1,
-                      cursor: loading ? "not-allowed" : "pointer",
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!loading) {
-                        e.currentTarget.style.background = "#06696d";
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = "#087f83";
-                    }}
                   >
-                    {loading
-                      ? "Submitting Your Order..."
-                      : "Submit Order Request"}
+                    <span>
+                      {loading
+                        ? "Submitting your order..."
+                        : "Submit Order Request"}
+                    </span>
+
+                    {!loading && (
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <path
+                          d="M5 12H19M12 5L19 12L12 19"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
                   </button>
+
+                  <p className="form-footer">
+                    By submitting, you are requesting our team to
+                    contact you regarding this order.
+                  </p>
                 </form>
               )}
             </section>
 
-            {/* RIGHT: ORDER SUMMARY */}
-            <aside style={{ ...styles.card, ...styles.summaryCard }}>
-              <div style={styles.summaryHeader}>
-                <div>
-                  <h2 style={styles.sectionTitle}>
-                    Order Summary
-                  </h2>
+            {/* RIGHT COLUMN: ORDER SUMMARY */}
+            <aside className="order-summary">
 
-                  <p style={{ ...styles.sectionDescription, margin: "5px 0 0" }}>
-                    Review your selected products.
-                  </p>
+              <div className="summary-header">
+                <div>
+                  <span className="summary-eyebrow">
+                    YOUR SELECTION
+                  </span>
+                  <h2>Order Summary</h2>
                 </div>
 
-                <span style={styles.itemCount}>
-                  {(cartData.items || []).length} ITEMS
+                <span className="item-count">
+                  {itemCount} ITEMS
                 </span>
               </div>
 
-              <div style={styles.productList}>
+              <div className="summary-products">
                 {(cartData.items || []).map((item, index) => (
                   <div
+                    className="summary-product"
                     key={item.uid || item._id || index}
-                    style={styles.product}
                   >
-                    <div style={styles.productImage}>
+                    <div className="product-image">
                       <ImageLoader
                         src={item.image?.[0]?.url}
-                        height={58}
-                        width={58}
+                        height={66}
+                        width={66}
                         alt={item.name}
                       />
                     </div>
 
-                    <div style={styles.productDetails}>
-                      <p style={styles.productName}>
-                        {item.name}
-                      </p>
+                    <div className="product-info">
+                      <strong>{item.name}</strong>
 
-                      <p style={styles.productMeta}>
-                        {item.color?.name
-                          ? `Color: ${item.color.name} · `
-                          : ""}
-                        Qty: {item.qty}
-                      </p>
+                      <span>
+                        Quantity: {item.qty}
+                      </span>
+
+                      {item.color?.name && (
+                        <span>Color: {item.color.name}</span>
+                      )}
 
                       {item.attribute?.name && (
-                        <p style={styles.productMeta}>
+                        <span>
                           {item.attribute.for}: {item.attribute.name}
-                        </p>
+                        </span>
                       )}
                     </div>
 
-                    <div style={styles.productPrice}>
+                    <strong className="product-price">
                       {currencySymbol}
                       {decimalBalance(item.qty * item.price)}
-                    </div>
+                    </strong>
                   </div>
                 ))}
+
+                {(cartData.items || []).length === 0 && (
+                  <p className="empty-cart">
+                    Your cart is currently empty.
+                  </p>
+                )}
               </div>
 
-              <hr style={styles.divider} />
+              <div className="summary-divider" />
 
-              <div style={styles.priceRow}>
-                <span>Subtotal</span>
-                <span>
-                  {currencySymbol}{getTotalPrice}
-                </span>
+              <div className="price-breakdown">
+                <div className="price-line">
+                  <span>Subtotal</span>
+                  <strong>
+                    {currencySymbol}{getTotalPrice}
+                  </strong>
+                </div>
+
+                <div className="price-line">
+                  <span>Tax</span>
+                  <strong>
+                    {currencySymbol}{getTotalTax}
+                  </strong>
+                </div>
+
+                <div className="price-line">
+                  <span>VAT</span>
+                  <strong>
+                    {currencySymbol}{getTotalVat}
+                  </strong>
+                </div>
+
+                <div className="price-line">
+                  <span>Discount</span>
+                  <strong className="discount-value">
+                    -{currencySymbol}{decimalBalance(discountPrice)}
+                  </strong>
+                </div>
+
+                <div className="price-line">
+                  <span>Delivery</span>
+                  <strong>{currencySymbol}0</strong>
+                </div>
               </div>
 
-              <div style={styles.priceRow}>
-                <span>Tax</span>
-                <span>
-                  {currencySymbol}{getTotalTax}
-                </span>
-              </div>
+              <div className="summary-divider" />
 
-              <div style={styles.priceRow}>
-                <span>VAT</span>
-                <span>
-                  {currencySymbol}{getTotalVat}
-                </span>
-              </div>
+              <div className="grand-total">
+                <div>
+                  <span>Total amount</span>
+                  <small>Including applicable taxes</small>
+                </div>
 
-              <div style={styles.priceRow}>
-                <span>Discount</span>
-                <span style={{ color: "#078b87" }}>
-                  -{currencySymbol}{decimalBalance(discountPrice)}
-                </span>
-              </div>
-
-              <div style={styles.priceRow}>
-                <span>Delivery</span>
-                <span>{currencySymbol}0</span>
-              </div>
-
-              <div style={styles.totalRow}>
-                <span style={styles.totalLabel}>
-                  Total Amount
-                </span>
-
-                <span style={styles.totalValue}>
+                <strong>
                   {currencySymbol}{finalPrice}
-                </span>
+                </strong>
               </div>
 
               {/* COUPON */}
-              <div style={styles.coupon}>
-                <input
-                  type="text"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value)}
-                  placeholder="Enter promo code"
-                  style={styles.couponInput}
-                />
+              <div className="coupon-section">
+                <label htmlFor="checkout-coupon">
+                  PROMO CODE
+                </label>
 
-                <button
-                  type="button"
-                  onClick={checkCoupon}
-                  style={styles.couponButton}
-                >
-                  Apply
-                </button>
+                <div className="coupon-input">
+                  <input
+                    id="checkout-coupon"
+                    type="text"
+                    value={couponCode}
+                    onChange={(e) =>
+                      setCouponCode(e.target.value)
+                    }
+                    placeholder="Enter coupon code"
+                  />
+
+                  <button type="button" onClick={checkCoupon}>
+                    Apply
+                  </button>
+                </div>
               </div>
 
-              <div style={styles.secureNote}>
-                <span style={{ fontSize: "19px" }}>✓</span>
-                <span>
+              {/* SUMMARY FOOTER */}
+              <div className="summary-footer">
+                <div className="footer-shield">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M12 3L20 7V12C20 17 16.5 20 12 22C7.5 20 4 17 4 12V7L12 3Z"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                    />
+                    <path
+                      d="M9 12L11 14L15 10"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+
+                <p>
                   Your order details are submitted securely.
                   Our team will contact you to confirm your request.
-                </span>
+                </p>
+              </div>
+
+              <div className="summary-brand">
+                BRISBANE SURGICAL SUPPLIES
+                <span>PROFESSIONAL HEALTHCARE SOLUTIONS</span>
               </div>
             </aside>
           </div>
 
-          <div
-            style={{
-              textAlign: "center",
-              color: "#96a3b2",
-              fontSize: "11px",
-              marginTop: "25px",
-            }}
-          >
-            © {new Date().getFullYear()} Brisbane Surgical Supplies
-          </div>
+          <footer className="checkout-bottom">
+            <span>
+              © {new Date().getFullYear()} Brisbane Surgical Supplies
+            </span>
+            <span>Professional healthcare supplies and support</span>
+          </footer>
         </div>
       </main>
 
-      {/* RESPONSIVE INLINE STYLES */}
       <style jsx>{`
-        @media (max-width: 850px) {
-          main > div > div:nth-of-type(1) {
-            grid-template-columns: 1fr !important;
+        .premium-checkout {
+          --navy: #14243a;
+          --navy-light: #243b56;
+          --gold: #d6b56d;
+          --gold-light: #f2e4c4;
+          --teal: #168b89;
+          --muted: #8190a2;
+          --border: #e9e7e1;
+          --pearl: #faf9f6;
+
+          min-height: 100vh;
+          padding: 45px 22px 35px;
+          color: var(--navy);
+          background:
+            radial-gradient(
+              ellipse at 4% 10%,
+              rgba(214, 181, 109, 0.13),
+              transparent 32%
+            ),
+            radial-gradient(
+              ellipse at 95% 40%,
+              rgba(134, 174, 190, 0.12),
+              transparent 34%
+            ),
+            linear-gradient(135deg, #faf9f6 0%, #f5f6f5 50%, #f7f4ed 100%);
+          font-family: inherit;
+        }
+
+        .checkout-container {
+          max-width: 1200px;
+          margin: 0 auto;
+        }
+
+        .checkout-header {
+          display: grid;
+          grid-template-columns: 1.15fr 0.85fr;
+          align-items: center;
+          gap: 30px;
+          min-height: 270px;
+          padding: 30px 44px;
+          margin-bottom: 25px;
+          overflow: hidden;
+          position: relative;
+          border: 1px solid rgba(214, 181, 109, 0.32);
+          border-radius: 20px;
+          background:
+            linear-gradient(
+              115deg,
+              #ffffff 0%,
+              #faf9f5 54%,
+              #f2ede2 100%
+            );
+          box-shadow: 0 15px 45px rgba(20, 36, 58, 0.045);
+        }
+
+        .header-copy {
+          position: relative;
+          z-index: 2;
+        }
+
+        .brand-label {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          color: #9b7a3f;
+          font-size: 10px;
+          font-weight: 850;
+          letter-spacing: 2.2px;
+          margin-bottom: 18px;
+        }
+
+        .brand-line {
+          width: 27px;
+          height: 2px;
+          background: var(--gold);
+        }
+
+        .header-copy h1 {
+          margin: 0;
+          color: var(--navy);
+          font-size: clamp(32px, 4.3vw, 48px);
+          font-weight: 850;
+          line-height: 1.1;
+          letter-spacing: -1.9px;
+        }
+
+        .header-copy h1 span {
+          color: #ad8849;
+        }
+
+        .header-copy > p {
+          max-width: 500px;
+          margin: 15px 0 20px;
+          color: #788698;
+          font-size: 14px;
+          line-height: 1.8;
+        }
+
+        .header-trust {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 19px;
+        }
+
+        .header-trust span {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          color: #526477;
+          font-size: 11px;
+          font-weight: 700;
+        }
+
+        .header-trust i {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 17px;
+          height: 17px;
+          border-radius: 50%;
+          color: #ffffff;
+          background: #a98b54;
+          font-size: 10px;
+          font-style: normal;
+        }
+
+        .header-art {
+          min-height: 220px;
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .art-glow {
+          position: absolute;
+          width: 220px;
+          height: 220px;
+          border-radius: 50%;
+          background: conic-gradient(
+            from 30deg,
+            rgba(214, 181, 109, 0.22),
+            rgba(180, 160, 211, 0.13),
+            rgba(126, 193, 185, 0.22),
+            rgba(214, 181, 109, 0.22)
+          );
+          filter: blur(22px);
+        }
+
+        .art-orbit {
+          position: absolute;
+          width: 190px;
+          height: 190px;
+          border: 1px solid rgba(180, 143, 75, 0.32);
+          border-radius: 50%;
+        }
+
+        .orbit-one {
+          transform: rotate(28deg) scaleX(1.4);
+        }
+
+        .orbit-two {
+          transform: rotate(-34deg) scaleX(1.4);
+          border-color: rgba(125, 161, 177, 0.4);
+        }
+
+        .medical-illustration {
+          width: 210px;
+          height: 210px;
+          position: relative;
+          z-index: 1;
+          filter: drop-shadow(0 12px 16px rgba(132, 103, 49, 0.15));
+        }
+
+        .art-caption {
+          position: absolute;
+          bottom: 0;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: #967746;
+          font-size: 8px;
+          font-weight: 850;
+          letter-spacing: 1.5px;
+        }
+
+        .caption-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #b99b60;
+        }
+
+        .checkout-progress {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 17px;
+          padding: 18px 20px;
+          margin-bottom: 25px;
+          border: 1px solid var(--border);
+          border-radius: 13px;
+          background: rgba(255, 255, 255, 0.83);
+        }
+
+        .progress-step {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          color: #a0aab5;
+          font-size: 11px;
+          font-weight: 700;
+        }
+
+        .step-number {
+          width: 29px;
+          height: 29px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background: #f0f1f1;
+          color: #8290a0;
+          font-size: 10px;
+          font-weight: 850;
+        }
+
+        .progress-step.active {
+          color: var(--navy);
+        }
+
+        .progress-step.active .step-number {
+          color: #fff;
+          background: var(--navy);
+          box-shadow: 0 3px 10px rgba(20, 36, 58, 0.2);
+        }
+
+        .progress-connector {
+          height: 1px;
+          width: 55px;
+          background: #e6e6e2;
+        }
+
+        .checkout-layout {
+          display: grid;
+          grid-template-columns: minmax(0, 1.48fr) minmax(300px, 0.82fr);
+          align-items: start;
+          gap: 24px;
+        }
+
+        .checkout-main-card,
+        .order-summary {
+          border: 1px solid var(--border);
+          border-radius: 17px;
+          background: #ffffff;
+          box-shadow: 0 12px 35px rgba(20, 36, 58, 0.045);
+          min-width: 0;
+        }
+
+        .checkout-main-card {
+          padding: 29px;
+        }
+
+        .section-heading {
+          display: flex;
+          align-items: center;
+          gap: 13px;
+          margin-bottom: 24px;
+        }
+
+        .section-icon {
+          width: 44px;
+          height: 44px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          border-radius: 12px;
+          color: #9e7b3f;
+          background: linear-gradient(135deg, #f8f0dc, #fffaf0);
+          border: 1px solid #efe2c3;
+        }
+
+        .section-icon svg {
+          width: 22px;
+          height: 22px;
+        }
+
+        .section-heading h2 {
+          margin: 0 0 5px;
+          color: var(--navy);
+          font-size: 17px;
+          font-weight: 850;
+        }
+
+        .section-heading p {
+          margin: 0;
+          color: var(--muted);
+          font-size: 11px;
+        }
+
+        .checkout-options {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 13px;
+          margin-bottom: 21px;
+        }
+
+        .checkout-option {
+          min-width: 0;
+          min-height: 170px;
+          padding: 16px;
+          position: relative;
+          text-align: left;
+          border: 1px solid #e8e8e4;
+          border-radius: 12px;
+          background: #fff;
+          color: var(--navy);
+          cursor: pointer;
+          transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+          font-family: inherit;
+        }
+
+        .checkout-option:hover {
+          transform: translateY(-3px);
+          border-color: #c9aa6a;
+          box-shadow: 0 9px 22px rgba(20, 36, 58, 0.07);
+        }
+
+        .checkout-option.selected {
+          border: 1.5px solid #bd9955;
+          background: linear-gradient(135deg, #fffdf8, #f9f5ea);
+          box-shadow: 0 5px 18px rgba(184, 148, 82, 0.1);
+        }
+
+        .option-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 13px;
+        }
+
+        .option-icon {
+          width: 37px;
+          height: 37px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 10px;
+        }
+
+        .option-icon svg {
+          width: 20px;
+          height: 20px;
+        }
+
+        .guest-icon {
+          color: #4f7388;
+          background: #edf4f7;
+        }
+
+        .member-icon {
+          color: #a17c3e;
+          background: linear-gradient(135deg, #f8edcf, #fffaf0);
+        }
+
+        .option-radio {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 19px;
+          height: 19px;
+          border: 1px solid #d8dce0;
+          border-radius: 50%;
+          color: #fff;
+          background: transparent;
+          font-size: 11px;
+          font-weight: 900;
+        }
+
+        .selected .option-radio {
+          border-color: #aa884c;
+          background: #aa884c;
+        }
+
+        .checkout-option > strong {
+          display: block;
+          margin-bottom: 6px;
+          font-size: 13px;
+          font-weight: 850;
+        }
+
+        .checkout-option > small {
+          display: block;
+          min-height: 34px;
+          color: #7f8b99;
+          font-size: 10px;
+          line-height: 1.6;
+        }
+
+        .option-tag {
+          display: inline-block;
+          margin-top: 9px;
+          color: #618092;
+          font-size: 8px;
+          font-weight: 850;
+          letter-spacing: 1px;
+        }
+
+        .gold-tag {
+          color: #9b7944;
+        }
+
+        .membership-badge {
+          color: #8d6a32;
+          background: #f5e9ca;
+          border-radius: 20px;
+          padding: 5px 8px;
+          font-size: 8px;
+          font-weight: 850;
+          letter-spacing: 0.8px;
+        }
+
+        .member-welcome {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 15px;
+          margin-bottom: 23px;
+          border: 1px solid #e6d5ae;
+          border-radius: 11px;
+          background: linear-gradient(110deg, #fffaf0, #f9f5eb);
+        }
+
+        .welcome-icon {
+          width: 34px;
+          height: 34px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          color: white;
+          background: #aa884c;
+          font-weight: 850;
+        }
+
+        .member-welcome strong {
+          display: block;
+          color: #66502e;
+          font-size: 13px;
+        }
+
+        .member-welcome p {
+          margin: 4px 0 0;
+          color: #8b7959;
+          font-size: 10px;
+          overflow-wrap: anywhere;
+        }
+
+        .member-label {
+          margin-left: auto;
+          color: #9b7944;
+          font-size: 8px;
+          font-weight: 850;
+          letter-spacing: 1px;
+        }
+
+        .checkout-notice {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 14px;
+          margin-bottom: 21px;
+          color: #617787;
+          background: #f2f7f8;
+          border: 1px solid #e2edf0;
+          border-radius: 9px;
+          font-size: 11px;
+          line-height: 1.6;
+        }
+
+        .notice-icon {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 18px;
+          height: 18px;
+          flex-shrink: 0;
+          border-radius: 50%;
+          color: #fff;
+          background: #678a9d;
+          font-size: 11px;
+          font-weight: 850;
+        }
+
+        .form-section {
+          padding: 22px 0 6px;
+          border-top: 1px solid #eeeee9;
+        }
+
+        .form-section-title {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 19px;
+          color: var(--navy);
+          font-size: 13px;
+          font-weight: 850;
+        }
+
+        .form-section-title span {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 25px;
+          height: 25px;
+          border-radius: 7px;
+          color: #997642;
+          background: #f8f0df;
+          font-size: 9px;
+          font-weight: 850;
+        }
+
+        .field-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0 15px;
+        }
+
+        .premium-field {
+          min-width: 0;
+          margin-bottom: 17px;
+        }
+
+        .premium-field.field-full {
+          grid-column: 1 / -1;
+        }
+
+        .premium-field label {
+          display: block;
+          margin-bottom: 7px;
+          color: #435369;
+          font-size: 10px;
+          font-weight: 800;
+        }
+
+        .premium-field label span {
+          color: #b28d4c;
+        }
+
+        .premium-field input {
+          display: block;
+          width: 100%;
+          height: 46px;
+          padding: 0 12px;
+          box-sizing: border-box;
+          border: 1px solid #e4e5e1;
+          border-radius: 8px;
+          outline: none;
+          background: #fcfcfa;
+          color: #253b50;
+          font-family: inherit;
+          font-size: 12px;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .premium-field input::placeholder {
+          color: #aab2ba;
+        }
+
+        .premium-field input:focus {
+          border-color: #b89a60;
+          background: #fff;
+          box-shadow: 0 0 0 3px rgba(214, 181, 109, 0.13);
+        }
+
+        .order-notice {
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+          padding: 15px;
+          margin-top: 8px;
+          border: 1px solid #e9e0ce;
+          border-radius: 10px;
+          background: linear-gradient(110deg, #fcfaf5, #fff);
+        }
+
+        .notice-shield {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 34px;
+          height: 34px;
+          flex-shrink: 0;
+          color: #a2834c;
+          background: #f7efdf;
+          border-radius: 9px;
+        }
+
+        .notice-shield svg {
+          width: 20px;
+          height: 20px;
+        }
+
+        .order-notice strong {
+          color: #5a4b34;
+          font-size: 11px;
+        }
+
+        .order-notice p {
+          margin: 5px 0 0;
+          color: #8b8478;
+          font-size: 10px;
+          line-height: 1.7;
+        }
+
+        .submit-order {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 13px;
+          width: 100%;
+          min-height: 53px;
+          margin-top: 20px;
+          padding: 12px 18px;
+          border: 1px solid #e4cb91;
+          border-radius: 9px;
+          color: #1a2b3e;
+          background: linear-gradient(
+            110deg,
+            #d8bd7f 0%,
+            #f0dfb5 45%,
+            #c9a45e 100%
+          );
+          box-shadow: 0 7px 18px rgba(174, 139, 73, 0.17);
+          font-family: inherit;
+          font-size: 12px;
+          font-weight: 900;
+          cursor: pointer;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .submit-order:hover:not(:disabled) {
+          transform: translateY(-2px);
+          box-shadow: 0 10px 23px rgba(174, 139, 73, 0.25);
+        }
+
+        .submit-order:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        .submit-order svg {
+          width: 18px;
+          height: 18px;
+        }
+
+        .form-footer {
+          margin: 11px 0 0;
+          color: #a0a9b1;
+          text-align: center;
+          font-size: 9px;
+          line-height: 1.6;
+        }
+
+        /* ORDER SUMMARY */
+
+        .order-summary {
+          position: sticky;
+          top: 20px;
+          padding: 24px;
+          overflow: hidden;
+          background:
+            linear-gradient(155deg, #fff 0%, #fff 70%, #fbf8f0 100%);
+        }
+
+        .summary-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 22px;
+        }
+
+        .summary-eyebrow {
+          color: #a2854e;
+          font-size: 8px;
+          font-weight: 900;
+          letter-spacing: 1.7px;
+        }
+
+        .summary-header h2 {
+          margin: 5px 0 0;
+          color: var(--navy);
+          font-size: 18px;
+          font-weight: 850;
+        }
+
+        .item-count {
+          padding: 7px 10px;
+          border: 1px solid #eee2c8;
+          border-radius: 20px;
+          color: #927441;
+          background: #fbf6e9;
+          font-size: 8px;
+          font-weight: 900;
+          letter-spacing: 0.7px;
+          white-space: nowrap;
+        }
+
+        .summary-products {
+          display: flex;
+          flex-direction: column;
+          gap: 17px;
+        }
+
+        .summary-product {
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          min-width: 0;
+        }
+
+        .product-image {
+          width: 60px;
+          height: 60px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          overflow: hidden;
+          border: 1px solid #eeece6;
+          border-radius: 9px;
+          background: #f8f8f6;
+        }
+
+        .product-image :global(img) {
+          max-width: 100%;
+          max-height: 100%;
+          object-fit: contain;
+        }
+
+        .product-info {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          gap: 4px;
+          min-width: 0;
+        }
+
+        .product-info strong {
+          color: #304357;
+          font-size: 11px;
+          font-weight: 800;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
+        }
+
+        .product-info span {
+          color: #9aa4af;
+          font-size: 9px;
+          line-height: 1.4;
+          overflow-wrap: anywhere;
+        }
+
+        .product-price {
+          color: #35495e;
+          font-size: 11px;
+          font-weight: 850;
+          white-space: nowrap;
+        }
+
+        .empty-cart {
+          padding: 20px 0;
+          color: #8996a3;
+          font-size: 12px;
+          text-align: center;
+        }
+
+        .summary-divider {
+          height: 1px;
+          margin: 21px 0;
+          background: linear-gradient(
+            90deg,
+            transparent,
+            #e9e2d3 15%,
+            #e9e2d3 85%,
+            transparent
+          );
+        }
+
+        .price-breakdown {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+
+        .price-line {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          color: #83909d;
+          font-size: 11px;
+        }
+
+        .price-line strong {
+          color: #35485b;
+          font-size: 11px;
+          font-weight: 800;
+          white-space: nowrap;
+        }
+
+        .price-line .discount-value {
+          color: #168b78;
+        }
+
+        .grand-total {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .grand-total > div {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+        }
+
+        .grand-total > div > span {
+          color: var(--navy);
+          font-size: 13px;
+          font-weight: 900;
+        }
+
+        .grand-total small {
+          color: #9aa4af;
+          font-size: 9px;
+        }
+
+        .grand-total > strong {
+          color: #a17d43;
+          font-size: 25px;
+          font-weight: 900;
+          letter-spacing: -0.8px;
+          white-space: nowrap;
+        }
+
+        .coupon-section {
+          margin-top: 23px;
+        }
+
+        .coupon-section > label {
+          display: block;
+          margin-bottom: 9px;
+          color: #8995a1;
+          font-size: 8px;
+          font-weight: 900;
+          letter-spacing: 1.5px;
+        }
+
+        .coupon-input {
+          display: flex;
+          gap: 7px;
+          min-width: 0;
+        }
+
+        .coupon-input input {
+          width: 100%;
+          min-width: 0;
+          height: 42px;
+          padding: 0 10px;
+          border: 1px solid #e5e5df;
+          border-radius: 7px;
+          outline: none;
+          background: #fcfcfa;
+          color: var(--navy);
+          font-size: 11px;
+        }
+
+        .coupon-input input:focus {
+          border-color: #bd9a5a;
+          box-shadow: 0 0 0 3px rgba(214, 181, 109, 0.12);
+        }
+
+        .coupon-input button {
+          min-width: 69px;
+          padding: 0 12px;
+          border: 0;
+          border-radius: 7px;
+          color: #fff;
+          background: var(--navy);
+          font-size: 10px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: background 0.2s ease;
+        }
+
+        .coupon-input button:hover {
+          background: #304d6d;
+        }
+
+        .summary-footer {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+          margin-top: 22px;
+          padding: 13px;
+          border: 1px solid #eee9dc;
+          border-radius: 9px;
+          background: #fbfaf6;
+        }
+
+        .footer-shield {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 27px;
+          height: 27px;
+          flex-shrink: 0;
+          color: #a0834c;
+          background: #f4ead4;
+          border-radius: 7px;
+        }
+
+        .footer-shield svg {
+          width: 16px;
+          height: 16px;
+        }
+
+        .summary-footer p {
+          margin: 0;
+          color: #8b928f;
+          font-size: 9px;
+          line-height: 1.7;
+        }
+
+        .summary-brand {
+          margin-top: 20px;
+          padding-top: 16px;
+          border-top: 1px solid #efeee9;
+          color: #8d774e;
+          text-align: center;
+          font-size: 9px;
+          font-weight: 900;
+          letter-spacing: 1.5px;
+        }
+
+        .summary-brand span {
+          display: block;
+          margin-top: 5px;
+          color: #aab0b5;
+          font-size: 7px;
+          font-weight: 700;
+          letter-spacing: 1px;
+        }
+
+        .checkout-bottom {
+          display: flex;
+          justify-content: space-between;
+          gap: 15px;
+          padding: 23px 3px 0;
+          color: #9ba4aa;
+          font-size: 9px;
+        }
+
+        /* TABLET */
+
+        @media (max-width: 950px) {
+          .checkout-layout {
+            grid-template-columns: minmax(0, 1.2fr) minmax(270px, 0.8fr);
+            gap: 16px;
           }
 
-          aside {
-            position: static !important;
+          .checkout-main-card {
+            padding: 21px;
+          }
+
+          .order-summary {
+            padding: 19px;
+          }
+
+          .checkout-header {
+            padding: 28px;
           }
         }
 
+        /* TABLET / SMALL LAPTOP */
+
+        @media (max-width: 760px) {
+          .premium-checkout {
+            padding: 28px 15px;
+          }
+
+          .checkout-header {
+            grid-template-columns: 1fr 0.65fr;
+            padding: 25px;
+            min-height: 220px;
+          }
+
+          .medical-illustration {
+            width: 165px;
+            height: 165px;
+          }
+
+          .art-orbit {
+            width: 150px;
+            height: 150px;
+          }
+
+          .checkout-layout {
+            grid-template-columns: 1fr;
+          }
+
+          .order-summary {
+            position: static;
+          }
+        }
+
+        /* MOBILE */
+
         @media (max-width: 520px) {
-          main {
-            padding: 28px 12px 45px !important;
+          .premium-checkout {
+            padding: 17px 11px 25px;
           }
 
-          section,
-          aside {
-            padding: 19px !important;
-            border-radius: 13px !important;
+          .checkout-header {
+            grid-template-columns: 1fr;
+            gap: 5px;
+            padding: 23px 19px 16px;
+            min-height: auto;
+            border-radius: 14px;
           }
 
-          input {
-            font-size: 16px !important;
+          .brand-label {
+            font-size: 8px;
+            letter-spacing: 1.5px;
+            margin-bottom: 13px;
+          }
+
+          .header-copy h1 {
+            font-size: 33px;
+            letter-spacing: -1.3px;
+          }
+
+          .header-copy > p {
+            font-size: 12px;
+            margin: 10px 0 13px;
+          }
+
+          .header-trust {
+            gap: 12px;
+          }
+
+          .header-trust span {
+            font-size: 9px;
+          }
+
+          .header-art {
+            min-height: 145px;
+          }
+
+          .medical-illustration {
+            width: 130px;
+            height: 130px;
+          }
+
+          .art-orbit {
+            width: 120px;
+            height: 120px;
+          }
+
+          .art-caption {
+            font-size: 7px;
+            bottom: 0;
+          }
+
+          .checkout-progress {
+            gap: 7px;
+            padding: 13px 8px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+          }
+
+          .progress-step {
+            gap: 5px;
+            font-size: 8px;
+          }
+
+          .step-number {
+            width: 23px;
+            height: 23px;
+            font-size: 8px;
+          }
+
+          .progress-connector {
+            width: 15px;
+          }
+
+          .checkout-main-card,
+          .order-summary {
+            padding: 17px;
+            border-radius: 13px;
+          }
+
+          .section-heading {
+            gap: 10px;
+            margin-bottom: 18px;
+          }
+
+          .section-heading h2 {
+            font-size: 15px;
+          }
+
+          .section-heading p {
+            font-size: 10px;
+          }
+
+          .checkout-options {
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+          }
+
+          .checkout-option {
+            min-height: 163px;
+            padding: 11px;
+          }
+
+          .checkout-option > strong {
+            font-size: 11px;
+          }
+
+          .checkout-option > small {
+            font-size: 9px;
+          }
+
+          .option-tag {
+            font-size: 7px;
+          }
+
+          .field-grid {
+            grid-template-columns: 1fr;
+            gap: 0;
+          }
+
+          .premium-field.field-full {
+            grid-column: auto;
+          }
+
+          .premium-field input {
+            height: 46px;
+            font-size: 16px;
+          }
+
+          .form-section {
+            padding-top: 18px;
+          }
+
+          .form-section-title {
+            font-size: 12px;
+            margin-bottom: 14px;
+          }
+
+          .order-notice {
+            padding: 12px;
+          }
+
+          .submit-order {
+            min-height: 51px;
+            font-size: 11px;
+          }
+
+          .summary-header h2 {
+            font-size: 16px;
+          }
+
+          .product-image {
+            width: 52px;
+            height: 52px;
+          }
+
+          .product-info strong {
+            font-size: 10px;
+          }
+
+          .product-price {
+            font-size: 10px;
+          }
+
+          .grand-total > strong {
+            font-size: 22px;
+          }
+
+          .checkout-bottom {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            font-size: 8px;
+          }
+        }
+
+        @media (max-width: 350px) {
+          .checkout-options {
+            grid-template-columns: 1fr;
+          }
+
+          .checkout-option {
+            min-height: 145px;
+          }
+
+          .progress-step {
+            font-size: 7px;
+          }
+
+          .progress-connector {
+            width: 8px;
+          }
+
+          .product-price {
+            font-size: 9px;
           }
         }
       `}</style>
