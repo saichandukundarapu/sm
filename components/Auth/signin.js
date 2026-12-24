@@ -1,21 +1,25 @@
 
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/router";
-import { useEffect, useRef, useState, useCallback } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import HeadData from "~/components/Head";
-import { formField } from "~/lib/clientFunctions";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+
+import HeadData from "~/components/Head";
+import { formField } from "~/lib/clientFunctions";
+import { getStorageData } from "~/utils/useLocalStorage";
 
 const LoadingButton = dynamic(() => import("~/components/Ui/Button"));
 
 export default function SignIn({ popup, hidePopup }) {
-  const [state, setState] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-
   const router = useRouter();
   const { data: session, status: sessionStatus } = useSession();
   const { t } = useTranslation();
@@ -23,19 +27,21 @@ export default function SignIn({ popup, hidePopup }) {
   const settings = useSelector((state) => state.settings);
   const cartData = useSelector((state) => state.cart);
 
+  const [state, setState] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
   const hasRedirected = useRef(false);
 
   const settingsData = settings?.settingsData || {};
   const google = settingsData.login?.google === true;
   const logo = settingsData.logo?.[0]?.url;
-  const social = settingsData.social || {};
 
-  // Selected products from Redux cart.
+  // Cart structure confirmed from redux/cart.slice.js.
   const cartItems = Array.isArray(cartData?.items)
     ? cartData.items
     : [];
 
-  const hasCartItems = cartItems.length > 0;
+  const hasReduxProducts = cartItems.length > 0;
 
   const errors = {
     Signin: "Try signing with a different account.",
@@ -45,37 +51,48 @@ export default function SignIn({ popup, hidePopup }) {
     EmailCreateAccount: "Try signing with a different account.",
     Callback: "Try signing with a different account.",
     OAuthAccountNotLinked:
-      "Sign in using the account you originally registered with.",
+      "Please sign in using the account you originally registered with.",
     EmailSignin: "Check your email address.",
     CredentialsSignin: "Invalid email or password.",
-    default: "Unable to sign in.",
+    default: "Unable to sign in. Please try again.",
   };
 
-  // Determine the correct destination after authentication.
+  // Check Redux and encrypted local storage before redirecting.
   const getDestination = useCallback(
-    (user) => {
+    async (user) => {
       const callbackUrl = router.query.callbackUrl;
 
-      // Preserve an explicit checkout request.
+      // Explicit checkout requests must be preserved.
       if (
         typeof callbackUrl === "string" &&
-        (callbackUrl === "/checkout" ||
-          callbackUrl.startsWith("/checkout?"))
+        callbackUrl.startsWith("/") &&
+        !callbackUrl.startsWith("//") &&
+        callbackUrl.startsWith("/checkout")
       ) {
         return "/checkout";
       }
 
-      // Selected products take priority.
-      if (hasCartItems) {
+      let savedCart = null;
+
+      try {
+        savedCart = await getStorageData("CART");
+      } catch (error) {
+        console.error("Unable to load saved cart:", error);
+      }
+
+      const savedItems = Array.isArray(savedCart?.items)
+        ? savedCart.items
+        : [];
+
+      // Products in either location mean checkout.
+      if (hasReduxProducts || savedItems.length > 0) {
         return "/checkout";
       }
 
-      // Admin users.
       if (user?.a) {
         return "/dashboard";
       }
 
-      // Allow safe internal callback URLs.
       if (
         typeof callbackUrl === "string" &&
         callbackUrl.startsWith("/") &&
@@ -86,10 +103,10 @@ export default function SignIn({ popup, hidePopup }) {
 
       return "/";
     },
-    [router.query.callbackUrl, hasCartItems]
+    [router.query.callbackUrl, hasReduxProducts]
   );
 
-  // Credentials login.
+  // Credentials sign-in.
   async function signinProcess(e) {
     e.preventDefault();
 
@@ -100,13 +117,10 @@ export default function SignIn({ popup, hidePopup }) {
     try {
       const { username, password } = formField(e.target.elements);
 
-      const destination = getDestination(session?.user);
-
       const response = await signIn("credentials", {
         redirect: false,
         username,
         password,
-        callbackUrl: destination,
       });
 
       if (!response?.ok) {
@@ -120,6 +134,9 @@ export default function SignIn({ popup, hidePopup }) {
         hidePopup?.();
       }
 
+      // Wait for the saved cart before deciding the destination.
+      const destination = await getDestination();
+
       hasRedirected.current = true;
 
       await router.replace(destination);
@@ -132,7 +149,25 @@ export default function SignIn({ popup, hidePopup }) {
     }
   }
 
-  // Redirect an already authenticated customer.
+  // Google sign-in.
+  async function googleSignin() {
+    if (state === "loading") return;
+
+    try {
+      setState("loading");
+
+      const destination = await getDestination();
+
+      await signIn("google", {
+        callbackUrl: destination,
+      });
+    } catch (error) {
+      toast.error(error?.message || "Google sign-in failed.");
+      setState("");
+    }
+  }
+
+  // Redirect users who are already authenticated.
   useEffect(() => {
     if (
       !router.isReady ||
@@ -143,18 +178,38 @@ export default function SignIn({ popup, hidePopup }) {
       return;
     }
 
-    hasRedirected.current = true;
+    // authCheck loads the saved cart asynchronously.
+    // Wait until its initial cart loading has completed.
+    if (cartData?.loaded === false && !hasReduxProducts) {
+      return;
+    }
 
-    router.replace(getDestination(session.user));
+    let cancelled = false;
+
+    async function redirectAuthenticatedUser() {
+      const destination = await getDestination(session.user);
+
+      if (cancelled || hasRedirected.current) return;
+
+      hasRedirected.current = true;
+      await router.replace(destination);
+    }
+
+    redirectAuthenticatedUser();
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     router,
     session,
     sessionStatus,
+    cartData?.loaded,
+    hasReduxProducts,
     getDestination,
   ]);
 
-  // Preserve checkout callback during registration.
-  const signupUrl = hasCartItems
+  const signupUrl = hasReduxProducts
     ? "/signup?callbackUrl=%2Fcheckout"
     : typeof router.query.callbackUrl === "string"
       ? `/signup?callbackUrl=${encodeURIComponent(
@@ -169,7 +224,6 @@ export default function SignIn({ popup, hidePopup }) {
       <main className="signin-page">
         <div className="signin-card">
 
-          {/* LOGO */}
           <div className="logo-area">
             {logo ? (
               <img
@@ -185,11 +239,8 @@ export default function SignIn({ popup, hidePopup }) {
             )}
           </div>
 
-          {/* HEADING */}
           <div className="heading">
-            <div className="welcome-label">
-              WELCOME BACK
-            </div>
+            <div className="welcome-label">WELCOME BACK</div>
 
             <h1>Sign in to your account</h1>
 
@@ -199,8 +250,7 @@ export default function SignIn({ popup, hidePopup }) {
             </p>
           </div>
 
-          {/* CART NOTICE */}
-          {hasCartItems && (
+          {hasReduxProducts && (
             <div className="cart-notice">
               <div className="cart-icon">🛒</div>
 
@@ -215,15 +265,9 @@ export default function SignIn({ popup, hidePopup }) {
             </div>
           )}
 
-          {/* LOGIN FORM */}
-          <form
-            className="signin-form"
-            onSubmit={signinProcess}
-          >
+          <form className="signin-form" onSubmit={signinProcess}>
             <div className="field">
-              <label htmlFor="username">
-                Email Address
-              </label>
+              <label htmlFor="username">Email Address</label>
 
               <input
                 id="username"
@@ -236,9 +280,7 @@ export default function SignIn({ popup, hidePopup }) {
             </div>
 
             <div className="field">
-              <label htmlFor="password">
-                Password
-              </label>
+              <label htmlFor="password">Password</label>
 
               <div className="password-box">
                 <input
@@ -263,9 +305,7 @@ export default function SignIn({ popup, hidePopup }) {
             </div>
 
             <div className="forgot-row">
-              <Link href="/reset">
-                Forgot password?
-              </Link>
+              <Link href="/reset">Forgot password?</Link>
             </div>
 
             <div className="login-button">
@@ -277,7 +317,6 @@ export default function SignIn({ popup, hidePopup }) {
             </div>
           </form>
 
-          {/* GOOGLE LOGIN */}
           {google && (
             <>
               <div className="divider">
@@ -287,11 +326,8 @@ export default function SignIn({ popup, hidePopup }) {
               <button
                 type="button"
                 className="google-button"
-                onClick={() =>
-                  signIn("google", {
-                    callbackUrl: getDestination(),
-                  })
-                }
+                onClick={googleSignin}
+                disabled={state === "loading"}
               >
                 <svg
                   width="20"
@@ -322,15 +358,11 @@ export default function SignIn({ popup, hidePopup }) {
             </>
           )}
 
-          {/* SIGNUP */}
           <div className="signup-row">
             Don&apos;t have an account?
-            <Link href={signupUrl}>
-              Create an account
-            </Link>
+            <Link href={signupUrl}>Create an account</Link>
           </div>
 
-          {/* SECURITY */}
           <div className="security-note">
             <span>🔒</span>
             Secure sign in · Brisbane Surgical Supplies
@@ -576,6 +608,11 @@ export default function SignIn({ popup, hidePopup }) {
         .google-button:hover {
           border-color: #078f8c;
           background: #f7fbfb;
+        }
+
+        .google-button:disabled {
+          opacity: .6;
+          cursor: not-allowed;
         }
 
         .signup-row {
