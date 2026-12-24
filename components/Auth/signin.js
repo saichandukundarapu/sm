@@ -8,13 +8,6 @@ import { toast } from "react-toastify";
 import HeadData from "~/components/Head";
 import { formField } from "~/lib/clientFunctions";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import {
-  Instagram,
-  Twitter,
-  Youtube,
-  Pinterest,
-} from "@styled-icons/bootstrap";
 
 const LoadingButton = dynamic(() => import("~/components/Ui/Button"));
 
@@ -32,20 +25,35 @@ export default function SignIn({ popup, hidePopup }) {
   const hasRedirected = useRef(false);
 
   const settingsData = settings?.settingsData || {};
-  const loginSettings = settingsData.login || {};
-  const social = settingsData.social || {};
-
-  const google = loginSettings.google === true;
+  const google = settingsData.login?.google === true;
   const logo = settingsData.logo?.[0]?.url;
 
-  // Check whether the customer has selected products.
+  // Your checkout page stores selected products in cart.items.
   const cartItems = cartData?.items || [];
-  const hasCartItems = cartItems.length > 0;
+  const hasCartItems = Array.isArray(cartItems) && cartItems.length > 0;
 
-  // Validate callback URL to prevent external redirects.
-  const getCallbackUrl = () => {
+  const getDestination = (user) => {
     const callbackUrl = router.query.callbackUrl;
 
+    // Checkout always takes priority when requested.
+    if (
+      callbackUrl === "/checkout" ||
+      callbackUrl?.startsWith("/checkout?")
+    ) {
+      return "/checkout";
+    }
+
+    // If products are selected, continue to checkout.
+    if (hasCartItems) {
+      return "/checkout";
+    }
+
+    // Admin dashboard.
+    if (user?.a) {
+      return "/dashboard";
+    }
+
+    // Safe internal callback URL.
     if (
       typeof callbackUrl === "string" &&
       callbackUrl.startsWith("/") &&
@@ -57,22 +65,6 @@ export default function SignIn({ popup, hidePopup }) {
     return "/";
   };
 
-  // Decide where the customer should go after login.
-  const getRedirectUrl = (user) => {
-    // Highest priority: products already selected.
-    if (hasCartItems) {
-      return "/checkout";
-    }
-
-    // Admin users go to the dashboard.
-    if (user?.a) {
-      return "/dashboard";
-    }
-
-    // Otherwise use the requested callback URL.
-    return getCallbackUrl();
-  };
-
   const errors = {
     Signin: "Try signing with a different account.",
     OAuthSignin: "Try signing with a different account.",
@@ -81,14 +73,12 @@ export default function SignIn({ popup, hidePopup }) {
     EmailCreateAccount: "Try signing with a different account.",
     Callback: "Try signing with a different account.",
     OAuthAccountNotLinked:
-      "To confirm your identity, sign in with the same account you used originally.",
+      "Sign in using the account you originally registered with.",
     EmailSignin: "Check your email address.",
-    CredentialsSignin:
-      "Sign in failed. Check the details you provided are correct.",
+    CredentialsSignin: "Invalid email or password.",
     default: "Unable to sign in.",
   };
 
-  // Credentials login.
   async function signinProcess(e) {
     e.preventDefault();
 
@@ -99,49 +89,44 @@ export default function SignIn({ popup, hidePopup }) {
     try {
       const { username, password } = formField(e.target.elements);
 
-      const res = await signIn("credentials", {
+      const destination = getDestination();
+
+      const response = await signIn("credentials", {
         redirect: false,
         username,
         password,
-        callbackUrl: getCallbackUrl(),
+        callbackUrl: destination,
       });
 
-      if (!res?.ok) {
-        toast.error(errors[res?.error] || errors.default);
+      if (!response?.ok) {
+        toast.error(errors[response?.error] || errors.default);
         setState("");
         return;
       }
 
       toast.success("Login successful!");
 
-      if (popup) {
-        hidePopup?.();
-        setState("");
-        return;
-      }
-
       hasRedirected.current = true;
 
-      // Cart products take priority over the normal callback.
-      const destination = getRedirectUrl(
-        res.user || session?.user
-      );
+      // Navigate directly after successful authentication.
+      if (popup) {
+        hidePopup?.();
+      }
 
-      await router.push(destination);
-    } catch (err) {
-      toast.error(err?.message || "Something went wrong. Please try again.");
+      await router.replace(destination);
+    } catch (error) {
+      toast.error(error?.message || "Unable to sign in.");
+    } finally {
+      setState("");
     }
-
-    setState("");
   }
 
-  // Automatically redirect already authenticated customers.
+  // Handle users who are already authenticated.
   useEffect(() => {
     if (
-      popup ||
+      !router.isReady ||
       sessionStatus !== "authenticated" ||
       !session ||
-      !router.isReady ||
       hasRedirected.current
     ) {
       return;
@@ -149,481 +134,205 @@ export default function SignIn({ popup, hidePopup }) {
 
     hasRedirected.current = true;
 
-    const destination = getRedirectUrl(session.user);
-    router.replace(destination);
+    router.replace(getDestination(session.user));
   }, [
-    session,
-    sessionStatus,
-    popup,
     router.isReady,
     router.query.callbackUrl,
+    sessionStatus,
+    session,
     hasCartItems,
   ]);
 
-  // Preserve the checkout destination when moving to registration.
   const signupUrl = hasCartItems
     ? "/signup?callbackUrl=%2Fcheckout"
     : router.query.callbackUrl
-      ? `/signup?callbackUrl=${encodeURIComponent(getCallbackUrl())}`
+      ? `/signup?callbackUrl=${encodeURIComponent(
+          String(router.query.callbackUrl)
+        )}`
       : "/signup";
 
   return (
     <>
-      <HeadData title="Sign in | Brisbane Surgical Supplies" />
+      <HeadData title="Sign In | Brisbane Surgical Supplies" />
 
-      <div className="signin-page">
-        <div className="signin-wrapper">
+      <main className="signin-page">
+        <div className="signin-card">
 
-          {/* LEFT BRAND PANEL */}
-          <div className="brand-panel">
-            <div className="brand-content">
-
-              <div className="brand-logo">
-                {logo ? (
-                  <img
-                    src={logo}
-                    alt="Brisbane Surgical Supplies"
-                  />
-                ) : (
-                  <div className="brand-fallback">
-                    BRISBANE
-                    <span>SURGICAL SUPPLIES</span>
-                  </div>
-                )}
+          <div className="logo-area">
+            {logo ? (
+              <img
+                src={logo}
+                alt="Brisbane Surgical Supplies"
+                className="brand-logo"
+              />
+            ) : (
+              <div className="fallback-logo">
+                BRISBANE
+                <span>SURGICAL SUPPLIES</span>
               </div>
-
-              <div className="brand-message">
-                <span className="brand-tagline">
-                  YOUR TRUSTED MEDICAL SUPPLIES PARTNER
-                </span>
-
-                <h2>
-                  Quality Healthcare
-                  <br />
-                  <span>Starts Here.</span>
-                </h2>
-
-                <p>
-                  Discover reliable surgical and medical supplies
-                  with a seamless shopping experience from
-                  Brisbane Surgical Supplies.
-                </p>
-              </div>
-
-              <div className="brand-features">
-                <div className="feature-item">
-                  <span className="feature-check">✓</span>
-                  Quality Medical Products
-                </div>
-
-                <div className="feature-item">
-                  <span className="feature-check">✓</span>
-                  Secure Online Shopping
-                </div>
-
-                <div className="feature-item">
-                  <span className="feature-check">✓</span>
-                  Trusted Customer Support
-                </div>
-              </div>
-
-              <div className="brand-social">
-                {social.instagram && (
-                  <a
-                    href={social.instagram}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Instagram"
-                  >
-                    <Instagram size={20} />
-                  </a>
-                )}
-
-                {social.twitter && (
-                  <a
-                    href={social.twitter}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Twitter"
-                  >
-                    <Twitter size={20} />
-                  </a>
-                )}
-
-                {social.youtube && (
-                  <a
-                    href={social.youtube}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Youtube"
-                  >
-                    <Youtube size={20} />
-                  </a>
-                )}
-
-                {social.pinterest && (
-                  <a
-                    href={social.pinterest}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Pinterest"
-                  >
-                    <Pinterest size={20} />
-                  </a>
-                )}
-              </div>
-            </div>
+            )}
           </div>
 
-          {/* RIGHT SIGN-IN PANEL */}
-          <div className="form-panel">
-            <div className="form-inner">
+          <div className="heading">
+            <div className="welcome-label">WELCOME BACK</div>
+            <h1>Sign in to your account</h1>
+            <p>
+              Welcome back! Please enter your details to continue.
+            </p>
+          </div>
 
-              <div className="mobile-logo">
-                {logo && (
-                  <img
-                    src={logo}
-                    alt="Brisbane Surgical Supplies"
-                  />
-                )}
-              </div>
-
-              <div className="form-heading">
-                <span className="welcome-label">
-                  WELCOME BACK
-                </span>
-
-                <h1>Sign in to your account</h1>
-
+          {hasCartItems && (
+            <div className="cart-notice">
+              <span className="cart-icon">🛒</span>
+              <div>
+                <strong>Your shopping cart is ready</strong>
                 <p>
-                  Access your account to continue shopping
-                  with Brisbane Surgical Supplies.
+                  {cartItems.length}{" "}
+                  {cartItems.length === 1 ? "product" : "products"}{" "}
+                  selected. Sign in to continue to checkout.
                 </p>
               </div>
-
-              {hasCartItems && (
-                <div className="cart-notice">
-                  <span className="cart-notice-icon">🛒</span>
-                  <div>
-                    <strong>Your products are waiting!</strong>
-                    <p>
-                      Sign in to continue to checkout with{" "}
-                      {cartItems.length} selected{" "}
-                      {cartItems.length === 1 ? "product" : "products"}.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <form
-                className="signin-form"
-                onSubmit={signinProcess}
-              >
-                <div className="input-group">
-                  <label htmlFor="signin-email">
-                    Email Address
-                  </label>
-
-                  <input
-                    id="signin-email"
-                    type="email"
-                    name="username"
-                    placeholder="Enter your email address"
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-
-                <div className="input-group">
-                  <label htmlFor="signin-password">
-                    Password
-                  </label>
-
-                  <div className="password-wrapper">
-                    <input
-                      id="signin-password"
-                      type={showPassword ? "text" : "password"}
-                      name="password"
-                      placeholder="Enter your password"
-                      autoComplete="current-password"
-                      required
-                    />
-
-                    <button
-                      type="button"
-                      className="password-toggle"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="form-options">
-                  <Link href="/reset">
-                    Forgot password?
-                  </Link>
-                </div>
-
-                <div className="submit-button">
-                  <LoadingButton
-                    text={t("signin")}
-                    type="submit"
-                    state={state}
-                  />
-                </div>
-              </form>
-
-              {google && (
-                <>
-                  <div className="separator">
-                    <span>OR CONTINUE WITH</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="google-button"
-                    onClick={() =>
-                      signIn("google", {
-                        callbackUrl: hasCartItems
-                          ? "/checkout"
-                          : getCallbackUrl(),
-                      })
-                    }
-                  >
-                    <svg
-                      width="19"
-                      height="19"
-                      viewBox="0 0 48 48"
-                      aria-hidden="true"
-                    >
-                      <path
-                        fill="#FFC107"
-                        d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44z"
-                      />
-                      <path
-                        fill="#4A90E2"
-                        d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"
-                      />
-                      <path
-                        fill="#EA4335"
-                        d="M24 12.1c3 0 5.7 1 7.8 3.1l5.9-5.9C34.1 6 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"
-                      />
-                    </svg>
-
-                    Continue with Google
-                  </button>
-                </>
-              )}
-
-              <div className="signup-prompt">
-                Don&apos;t have an account?
-                <Link href={signupUrl}>
-                  Create an account
-                </Link>
-              </div>
-
-              <div className="secure-note">
-                <span>🔒</span>
-                Your account information is protected.
-              </div>
-
             </div>
+          )}
+
+          <form className="signin-form" onSubmit={signinProcess}>
+
+            <div className="field">
+              <label htmlFor="username">Email address</label>
+              <input
+                id="username"
+                type="email"
+                name="username"
+                placeholder="Enter your email address"
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="password">Password</label>
+
+              <div className="password-box">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  required
+                />
+
+                <button
+                  type="button"
+                  className="show-password"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
+
+            <div className="forgot-row">
+              <a href="/reset">Forgot password?</a>
+            </div>
+
+            <div className="login-button">
+              <LoadingButton
+                text={t("signin")}
+                type="submit"
+                state={state}
+              />
+            </div>
+          </form>
+
+          {google && (
+            <>
+              <div className="divider">
+                <span>OR</span>
+              </div>
+
+              <button
+                type="button"
+                className="google-button"
+                onClick={() =>
+                  signIn("google", {
+                    callbackUrl: getDestination(),
+                  })
+                }
+              >
+                <svg width="20" height="20" viewBox="0 0 48 48">
+                  <path fill="#FFC107" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/>
+                  <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44z"/>
+                  <path fill="#4A90E2" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"/>
+                  <path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.9-5.9C34.1 6 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/>
+                </svg>
+                Continue with Google
+              </button>
+            </>
+          )}
+
+          <div className="signup-row">
+            Don&apos;t have an account?
+            <a href={signupUrl}>Create an account</a>
+          </div>
+
+          <div className="security-note">
+            <span>🔒</span>
+            Secure sign in · Brisbane Surgical Supplies
           </div>
         </div>
-      </div>
+      </main>
 
       <style jsx>{`
         .signin-page {
           min-height: 100vh;
-          padding: 45px 20px;
+          padding: 45px 18px;
           display: flex;
           align-items: center;
           justify-content: center;
-          background: #f4f8f8;
-          font-family: inherit;
+          background: #f3f8f8;
         }
 
-        .signin-wrapper {
+        .signin-card {
           width: 100%;
-          max-width: 1120px;
-          min-height: 680px;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          background: #ffffff;
-          border-radius: 22px;
-          overflow: hidden;
-          box-shadow: 0 18px 65px rgba(0, 75, 75, 0.10);
+          max-width: 465px;
+          padding: 42px 42px 35px;
+          background: #fff;
+          border: 1px solid #e8efee;
+          border-radius: 17px;
+          box-shadow: 0 15px 50px rgba(10, 75, 73, 0.09);
         }
 
-        .brand-panel {
-          background: linear-gradient(145deg, #078f8c 0%, #056d6b 100%);
-          color: #ffffff;
-          padding: 55px 48px;
+        .logo-area {
           display: flex;
+          justify-content: center;
           align-items: center;
-          position: relative;
-          overflow: hidden;
-        }
-
-        .brand-panel::before {
-          content: "";
-          position: absolute;
-          width: 360px;
-          height: 360px;
-          border: 1px solid rgba(255,255,255,0.10);
-          border-radius: 50%;
-          right: -170px;
-          top: -100px;
-        }
-
-        .brand-panel::after {
-          content: "";
-          position: absolute;
-          width: 260px;
-          height: 260px;
-          border: 1px solid rgba(255,255,255,0.10);
-          border-radius: 50%;
-          right: -100px;
-          bottom: -130px;
-        }
-
-        .brand-content {
-          position: relative;
-          z-index: 1;
-          width: 100%;
+          min-height: 65px;
+          margin-bottom: 30px;
         }
 
         .brand-logo {
-          display: inline-flex;
-          padding: 13px 18px;
-          background: #ffffff;
-          border-radius: 12px;
-          margin-bottom: 65px;
-          align-items: center;
-          justify-content: center;
-          min-height: 75px;
-        }
-
-        .brand-logo img {
-          max-width: 230px;
+          max-width: 225px;
           max-height: 65px;
-          width: auto;
-          height: auto;
           object-fit: contain;
         }
 
-        .brand-fallback {
+        .fallback-logo {
           color: #078f8c;
           font-size: 23px;
           font-weight: 800;
-          line-height: 1.1;
           text-align: center;
         }
 
-        .brand-fallback span {
+        .fallback-logo span {
           display: block;
           font-size: 11px;
           letter-spacing: 2px;
         }
 
-        .brand-tagline {
-          color: #ffd18a;
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 2px;
-        }
-
-        .brand-message h2 {
-          font-size: 39px;
-          line-height: 1.2;
-          font-weight: 800;
-          margin: 17px 0;
-          color: #ffffff;
-        }
-
-        .brand-message h2 span {
-          color: #ffb84d;
-        }
-
-        .brand-message p {
-          color: rgba(255,255,255,0.85);
-          font-size: 15px;
-          line-height: 1.9;
-          max-width: 390px;
-          margin: 0;
-        }
-
-        .brand-features {
-          display: grid;
-          gap: 17px;
-          margin-top: 38px;
-        }
-
-        .feature-item {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          font-size: 14px;
-          color: #ffffff;
-        }
-
-        .feature-check {
-          width: 22px;
-          height: 22px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          background: #f39a16;
-          color: #ffffff;
-          border-radius: 50%;
-          font-size: 13px;
-          font-weight: 800;
-        }
-
-        .brand-social {
-          display: flex;
-          gap: 12px;
-          margin-top: 45px;
-        }
-
-        .brand-social a {
-          width: 38px;
-          height: 38px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 50%;
-          border: 1px solid rgba(255,255,255,0.3);
-          color: #ffffff;
-          transition: 0.2s ease;
-        }
-
-        .brand-social a:hover {
-          background: #f39a16;
-          border-color: #f39a16;
-          transform: translateY(-3px);
-        }
-
-        .form-panel {
-          padding: 55px 65px;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          background: #ffffff;
-        }
-
-        .form-inner {
-          width: 100%;
-          max-width: 390px;
-        }
-
-        .mobile-logo {
-          display: none;
+        .heading {
+          text-align: center;
+          margin-bottom: 27px;
         }
 
         .welcome-label {
@@ -631,95 +340,102 @@ export default function SignIn({ popup, hidePopup }) {
           font-size: 11px;
           font-weight: 800;
           letter-spacing: 2px;
+          margin-bottom: 11px;
         }
 
-        .form-heading h1 {
-          color: #183b3a;
-          font-size: 30px;
+        .heading h1 {
+          color: #173d3b;
+          font-size: 27px;
           font-weight: 800;
-          margin: 12px 0 10px;
+          margin: 0 0 10px;
         }
 
-        .form-heading p {
-          color: #788b8a;
-          font-size: 14px;
+        .heading p {
+          color: #879694;
+          font-size: 13px;
           line-height: 1.7;
-          margin-bottom: 30px;
+          margin: 0;
         }
 
         .cart-notice {
           display: flex;
           gap: 12px;
-          align-items: flex-start;
-          padding: 15px;
+          align-items: center;
+          padding: 13px;
           margin-bottom: 23px;
           background: #fff8ed;
-          border: 1px solid #f5d6a7;
-          border-radius: 11px;
+          border: 1px solid #f3d5a8;
+          border-radius: 9px;
         }
 
-        .cart-notice-icon {
+        .cart-icon {
           font-size: 21px;
         }
 
         .cart-notice strong {
-          color: #79500e;
-          font-size: 13px;
+          color: #77500e;
+          font-size: 12px;
         }
 
         .cart-notice p {
+          color: #8b7047;
+          font-size: 11px;
           margin: 4px 0 0;
-          color: #866b43;
-          font-size: 12px;
           line-height: 1.5;
         }
 
         .signin-form {
-          display: grid;
+          display: flex;
+          flex-direction: column;
           gap: 19px;
         }
 
-        .input-group label {
+        .field {
+          width: 100%;
+        }
+
+        .field label {
           display: block;
-          color: #294746;
+          color: #294846;
           font-size: 13px;
           font-weight: 700;
           margin-bottom: 9px;
         }
 
-        .input-group input {
+        .field input {
+          display: block;
           width: 100%;
-          height: 52px;
-          border: 1px solid #dce7e6;
-          border-radius: 9px;
-          padding: 0 15px;
-          color: #263f3e;
-          background: #fbfdfd;
+          height: 49px;
+          padding: 0 14px;
+          border: 1px solid #dce7e5;
+          border-radius: 8px;
           outline: none;
-          font-size: 14px;
-          transition: 0.2s ease;
+          background: #fbfdfd;
+          color: #244240;
+          font-size: 13px;
           box-sizing: border-box;
+          transition: border-color .2s, box-shadow .2s;
         }
 
-        .input-group input:focus {
+        .field input:focus {
           border-color: #078f8c;
-          background: #ffffff;
-          box-shadow: 0 0 0 3px rgba(7,143,140,0.10);
+          box-shadow: 0 0 0 3px rgba(7,143,140,.09);
+          background: #fff;
         }
 
-        .input-group input::placeholder {
-          color: #a6b3b2;
+        .field input::placeholder {
+          color: #a5b1af;
         }
 
-        .password-wrapper {
+        .password-box {
           position: relative;
         }
 
-        .password-wrapper input {
+        .password-box input {
           padding-right: 65px;
         }
 
-        .password-toggle {
+        .show-password {
           position: absolute;
           right: 13px;
           top: 50%;
@@ -732,52 +448,52 @@ export default function SignIn({ popup, hidePopup }) {
           cursor: pointer;
         }
 
-        .form-options {
+        .forgot-row {
           display: flex;
           justify-content: flex-end;
           margin-top: -7px;
         }
 
-        .form-options a {
+        .forgot-row a {
           color: #078f8c;
-          font-size: 13px;
+          font-size: 12px;
           font-weight: 600;
           text-decoration: none;
         }
 
-        .submit-button {
-          margin-top: 3px;
-        }
-
-        .submit-button :global(button) {
+        .login-button {
           width: 100%;
-          min-height: 50px;
-          border-radius: 9px;
-          background: #078f8c;
-          color: #ffffff;
-          border: 1px solid #078f8c;
-          font-weight: 700;
-          transition: 0.2s ease;
+          margin-top: 1px;
         }
 
-        .submit-button :global(button:hover) {
+        .login-button :global(button) {
+          width: 100%;
+          min-height: 49px;
+          border-radius: 8px;
+          background: #078f8c;
+          border: 1px solid #078f8c;
+          color: #fff;
+          font-weight: 700;
+          transition: .2s ease;
+        }
+
+        .login-button :global(button:hover) {
           background: #056d6b;
           border-color: #056d6b;
         }
 
-        .separator {
+        .divider {
           display: flex;
           align-items: center;
-          gap: 14px;
-          margin: 25px 0 19px;
-          color: #9aabaa;
+          gap: 13px;
+          margin: 23px 0;
+          color: #a1afad;
           font-size: 10px;
           font-weight: 700;
-          letter-spacing: 1.3px;
         }
 
-        .separator::before,
-        .separator::after {
+        .divider::before,
+        .divider::after {
           content: "";
           height: 1px;
           flex: 1;
@@ -786,124 +502,70 @@ export default function SignIn({ popup, hidePopup }) {
 
         .google-button {
           width: 100%;
-          height: 49px;
+          height: 48px;
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 12px;
-          border: 1px solid #dce7e6;
-          border-radius: 9px;
-          background: #ffffff;
-          color: #314b4a;
-          font-size: 14px;
+          gap: 11px;
+          background: #fff;
+          border: 1px solid #dce7e5;
+          border-radius: 8px;
+          color: #354b49;
+          font-size: 13px;
           font-weight: 700;
           cursor: pointer;
-          transition: 0.2s ease;
+          transition: .2s ease;
         }
 
         .google-button:hover {
-          background: #f5fbfa;
           border-color: #078f8c;
+          background: #f7fbfb;
         }
 
-        .signup-prompt {
-          margin-top: 28px;
+        .signup-row {
+          margin-top: 25px;
           text-align: center;
-          color: #778b89;
-          font-size: 13px;
+          color: #84918f;
+          font-size: 12px;
         }
 
-        .signup-prompt a {
-          margin-left: 5px;
+        .signup-row a {
           color: #078f8c;
           font-weight: 800;
           text-decoration: none;
+          margin-left: 5px;
         }
 
-        .signup-prompt a:hover,
-        .form-options a:hover {
+        .signup-row a:hover,
+        .forgot-row a:hover {
           color: #f39a16;
         }
 
-        .secure-note {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          gap: 7px;
-          margin-top: 25px;
-          color: #9aa9a8;
-          font-size: 11px;
+        .security-note {
+          margin-top: 24px;
+          text-align: center;
+          color: #9aa8a6;
+          font-size: 10px;
         }
 
-        @media (max-width: 900px) {
-          .signin-wrapper {
-            max-width: 650px;
-            grid-template-columns: 1fr;
-          }
-
-          .brand-panel {
-            padding: 35px;
-          }
-
-          .brand-logo {
-            margin-bottom: 35px;
-          }
-
-          .brand-message h2 {
-            font-size: 31px;
-          }
-
-          .brand-features {
-            grid-template-columns: 1fr 1fr;
-          }
-
-          .brand-social {
-            margin-top: 25px;
-          }
-
-          .form-panel {
-            padding: 45px 35px;
-          }
+        .security-note span {
+          margin-right: 5px;
         }
 
         @media (max-width: 520px) {
           .signin-page {
-            padding: 12px;
-            background: #ffffff;
+            padding: 18px 12px;
+            background: #fff;
           }
 
-          .signin-wrapper {
-            min-height: auto;
-            border-radius: 14px;
-            box-shadow: none;
+          .signin-card {
+            padding: 30px 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(10,75,73,.07);
           }
 
-          .brand-panel {
-            display: none;
-          }
-
-          .form-panel {
-            padding: 25px 15px;
-          }
-
-          .mobile-logo {
-            display: flex;
-            justify-content: center;
-            margin-bottom: 35px;
-          }
-
-          .mobile-logo img {
-            max-width: 210px;
-            max-height: 65px;
-            object-fit: contain;
-          }
-
-          .form-heading h1 {
-            font-size: 25px;
-          }
-
-          .brand-features {
-            grid-template-columns: 1fr;
+          .heading h1 {
+            font-size: 24px;
           }
         }
       `}</style>
