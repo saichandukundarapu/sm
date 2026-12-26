@@ -1,137 +1,15 @@
-
 import Stripe from "stripe";
 import { buffer } from "micro";
 import dbConnect from "../../../utils/dbConnect";
 import orderModel from "../../../models/order";
-import sendEmail from "../../../lib/sendEmail";
+import { sendOrderEmails } from "../../../lib/emailService";
+import { generateInvoice } from "../../../lib/generateInvoice";
 
 export const config = {
   api: {
     bodyParser: false,
   },
 };
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-
-const escapeHtml = (value = "") =>
-  String(value).replace(/[&<>"']/g, (character) => {
-    const entities = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-
-    return entities[character];
-  });
-
-const money = (value) =>
-  Number(value || 0).toFixed(2);
-
-async function sendOrderEmails(order) {
-  const customer = order.billingInfo || {};
-
-  const productsHtml = (order.products || [])
-    .map(
-      (product) => `
-        <tr>
-          <td style="padding:8px;border:1px solid #ddd;">
-            ${escapeHtml(product.name)}
-          </td>
-          <td style="padding:8px;border:1px solid #ddd;text-align:center;">
-            ${escapeHtml(product.qty)}
-          </td>
-          <td style="padding:8px;border:1px solid #ddd;text-align:right;">
-            $${money(product.price)}
-          </td>
-        </tr>
-      `
-    )
-    .join("");
-
-  const customerDetails = [
-    customer.fullName,
-    customer.email,
-    customer.phone,
-    customer.house,
-    customer.city,
-    customer.state,
-    customer.zipCode,
-    customer.country,
-  ]
-    .filter(Boolean)
-    .map(escapeHtml)
-    .join("<br/>");
-
-  const emailHtml = `
-    <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#333;">
-      <h2>Order Receipt</h2>
-      <p>Thank you for your purchase!</p>
-
-      <p><strong>Order ID:</strong> ${escapeHtml(order.orderId)}</p>
-      <p><strong>Order Date:</strong> ${escapeHtml(
-        new Date(order.orderDate).toLocaleString("en-AU")
-      )}</p>
-      <p><strong>Payment Method:</strong> Stripe</p>
-      <p><strong>Payment Status:</strong> Paid</p>
-
-      <h3>Customer Details</h3>
-      <p>${customerDetails}</p>
-
-      <h3>Items</h3>
-      <table width="100%" cellspacing="0" cellpadding="0"
-        style="border-collapse:collapse;">
-        <thead>
-          <tr>
-            <th style="padding:8px;border:1px solid #ddd;text-align:left;">Product</th>
-            <th style="padding:8px;border:1px solid #ddd;">Qty</th>
-            <th style="padding:8px;border:1px solid #ddd;text-align:right;">Price</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${productsHtml}
-        </tbody>
-      </table>
-
-      <h3>Payment Summary</h3>
-      <p>Subtotal: AUD $${money(order.totalPrice)}</p>
-      <p>Tax: AUD $${money(order.tax)}</p>
-      <p>VAT: AUD $${money(order.vat)}</p>
-      <p><strong>Total Paid: AUD $${money(order.payAmount)}</strong></p>
-
-      <p>We will process your order shortly.</p>
-      <p style="font-size:12px;color:#777;">Brisbane Surgical Supplies</p>
-    </div>
-  `;
-
-  const customerEmail = customer.email;
-  const adminEmail = process.env.ADMIN_EMAIL;
-
-  if (customerEmail) {
-    const result = await sendEmail({
-      to: customerEmail,
-      subject: `Your Receipt - Order ${order.orderId}`,
-      html: emailHtml,
-    });
-
-    if (!result?.success) {
-      console.error("Customer receipt email failed:", order.orderId);
-    }
-  }
-
-  if (adminEmail) {
-    const result = await sendEmail({
-      to: adminEmail,
-      subject: `New Paid Order - ${order.orderId}`,
-      html: emailHtml,
-    });
-
-    if (!result?.success) {
-      console.error("Admin order email failed:", order.orderId);
-    }
-  }
-}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -148,8 +26,11 @@ export default async function handler(req, res) {
     return res.status(500).send("Webhook configuration error");
   }
 
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
   let event;
 
+  // 1. Verify Stripe webhook signature.
   try {
     const signature = req.headers["stripe-signature"];
     const rawBody = await buffer(req);
@@ -160,14 +41,17 @@ export default async function handler(req, res) {
       process.env.STRIPE_WEBHOOK_SECRET
     );
   } catch (error) {
-    console.error("Stripe signature verification failed:", error.message);
+    console.error(
+      "Stripe signature verification failed:",
+      error.message
+    );
+
     return res.status(400).send("Invalid Stripe webhook signature");
   }
 
   try {
     await dbConnect();
 
-    // Handle successful Checkout payments.
     const supportedEvents = [
       "checkout.session.completed",
       "checkout.session.async_payment_succeeded",
@@ -182,7 +66,7 @@ export default async function handler(req, res) {
 
     const session = event.data.object;
 
-    // Do not mark an unpaid session as paid.
+    // 2. Confirm that payment is actually completed.
     if (session.payment_status !== "paid") {
       return res.status(200).json({
         received: true,
@@ -190,47 +74,50 @@ export default async function handler(req, res) {
       });
     }
 
-    if (!session.id || !session.amount_total || !session.currency) {
-      console.error("Incomplete Stripe session information:", session.id);
+    if (
+      !session.id ||
+      session.amount_total == null ||
+      !session.currency
+    ) {
+      console.error("Incomplete Stripe session information");
       return res.status(400).send("Incomplete payment information");
     }
 
-    const order = await orderModel.findOne({
+    // 3. Find the original MongoDB order.
+    const existingOrder = await orderModel.findOne({
       stripeSessionId: session.id,
     });
 
-    if (!order) {
+    if (!existingOrder) {
       console.error("Order not found for Stripe session:", session.id);
-
-      // Return an error so Stripe can retry delivery.
       return res.status(500).send("Matching order not found");
     }
 
-    // Verify the order metadata.
+    // 4. Verify order metadata.
     if (
       session.metadata?.orderId &&
-      String(session.metadata.orderId) !== String(order.orderId)
+      String(session.metadata.orderId) !== String(existingOrder.orderId)
     ) {
-      console.error("Order ID metadata mismatch:", session.id);
       return res.status(400).send("Order ID mismatch");
     }
 
     if (
       session.metadata?.orderDbId &&
-      String(session.metadata.orderDbId) !== String(order._id)
+      String(session.metadata.orderDbId) !== String(existingOrder._id)
     ) {
-      console.error("Database order ID mismatch:", session.id);
       return res.status(400).send("Database order ID mismatch");
     }
 
-    // Verify currency. This checkout is configured for AUD.
+    // 5. Verify currency.
     if (session.currency.toLowerCase() !== "aud") {
       console.error("Unexpected Stripe currency:", session.currency);
       return res.status(400).send("Unexpected payment currency");
     }
 
-    // Stripe amounts are in cents; order.payAmount is stored in AUD.
-    const expectedAmount = Math.round(Number(order.payAmount) * 100);
+    // 6. Verify the amount received from Stripe.
+    const expectedAmount = Math.round(
+      Number(existingOrder.payAmount) * 100
+    );
 
     if (
       !Number.isFinite(expectedAmount) ||
@@ -245,17 +132,17 @@ export default async function handler(req, res) {
       return res.status(400).send("Payment amount mismatch");
     }
 
-    // Atomically update only if this order has not already been marked Paid.
     const paymentIntentId =
       typeof session.payment_intent === "string"
         ? session.payment_intent
         : session.payment_intent?.id || "";
 
-    const updatedOrder = await orderModel.findOneAndUpdate(
+    // 7. Mark the order as paid.
+    // Do not skip email processing just because it was already Paid.
+    const order = await orderModel.findOneAndUpdate(
       {
-        _id: order._id,
+        _id: existingOrder._id,
         stripeSessionId: session.id,
-        paymentStatus: { $ne: "Paid" },
       },
       {
         $set: {
@@ -263,6 +150,7 @@ export default async function handler(req, res) {
           paymentMethod: "Stripe",
           paymentId: paymentIntentId,
           status: "Pending",
+          paidAt: existingOrder.paidAt || new Date(),
         },
       },
       {
@@ -270,32 +158,152 @@ export default async function handler(req, res) {
       }
     );
 
-    // A duplicate webhook must not update or email the order again.
-    if (!updatedOrder) {
-      return res.status(200).json({
-        received: true,
-        message: "Order already processed",
-      });
+    if (!order) {
+      return res.status(500).send("Unable to update order");
     }
 
     console.log("Stripe payment confirmed:", {
-      orderId: updatedOrder.orderId,
+      orderId: order.orderId,
       sessionId: session.id,
       amount: session.amount_total,
       currency: session.currency,
     });
 
-    // Email failures should not undo a confirmed payment.
-    try {
-      await sendOrderEmails(updatedOrder);
-    } catch (emailError) {
-      console.error("Order email processing failed:", emailError);
+    // 8. Check email recipients.
+    const customerEmail = order.billingInfo?.email;
+    const adminEmail = process.env.ADMIN_EMAIL;
+
+    if (!customerEmail) {
+      console.error("Customer email is missing:", order.orderId);
+      return res.status(500).send("Customer email is missing");
     }
+
+    if (!adminEmail) {
+      console.error("ADMIN_EMAIL is missing");
+      return res.status(500).send("Admin email is missing");
+    }
+
+    // 9. Check which emails still need to be sent.
+    const customerAlreadySent = order.receiptEmailSent === true;
+    const adminAlreadySent = order.adminEmailSent === true;
+
+    if (customerAlreadySent && adminAlreadySent) {
+      console.log("Both order emails already sent:", order.orderId);
+
+      return res.status(200).json({
+        received: true,
+        success: true,
+        message: "Payment confirmed. Emails already sent.",
+      });
+    }
+
+    // 10. Generate the PDF invoice.
+    const invoiceBuffer = await generateInvoice(order);
+
+    // 11. Send customer confirmation if not already sent.
+    if (!customerAlreadySent) {
+      const result = await sendOrderEmails({
+        order,
+        customerEmail,
+        invoiceBuffer,
+        sendCustomer: true,
+        sendAdmin: false,
+        customerSubject: `Payment Received - Order ${order.orderId}`,
+      });
+
+      if (!result.customer.success) {
+        const errorMessage =
+          result.customer.error || "Customer email was not sent";
+
+        await orderModel.updateOne(
+          { _id: order._id },
+          {
+            $set: {
+              emailLastAttemptAt: new Date(),
+              emailError: errorMessage,
+            },
+          }
+        );
+
+        console.error("Customer receipt email failed:", {
+          orderId: order.orderId,
+          error: errorMessage,
+        });
+
+        return res.status(500).send("Customer email delivery failed");
+      }
+
+      await orderModel.updateOne(
+        { _id: order._id },
+        {
+          $set: {
+            receiptEmailSent: true,
+            emailLastAttemptAt: new Date(),
+          },
+          $unset: {
+            emailError: "",
+          },
+        }
+      );
+
+      console.log("Customer receipt email sent:", order.orderId);
+    }
+
+    // 12. Send admin notification if not already sent.
+    if (!adminAlreadySent) {
+      const result = await sendOrderEmails({
+        order,
+        customerEmail,
+        invoiceBuffer,
+        sendCustomer: false,
+        sendAdmin: true,
+        adminSubject: `New Paid Order - ${order.orderId}`,
+      });
+
+      if (!result.admin.success) {
+        const errorMessage =
+          result.admin.error || "Admin email was not sent";
+
+        await orderModel.updateOne(
+          { _id: order._id },
+          {
+            $set: {
+              emailLastAttemptAt: new Date(),
+              emailError: errorMessage,
+            },
+          }
+        );
+
+        console.error("Admin order email failed:", {
+          orderId: order.orderId,
+          error: errorMessage,
+        });
+
+        return res.status(500).send("Admin email delivery failed");
+      }
+
+      await orderModel.updateOne(
+        { _id: order._id },
+        {
+          $set: {
+            adminEmailSent: true,
+            emailLastAttemptAt: new Date(),
+          },
+          $unset: {
+            emailError: "",
+          },
+        }
+      );
+
+      console.log("Admin order email sent:", order.orderId);
+    }
+
+    console.log("Stripe payment and email processing completed:", order.orderId);
 
     return res.status(200).json({
       received: true,
       success: true,
-      message: "Payment confirmed and order updated",
+      message: "Payment confirmed. Customer and admin emails processed.",
     });
   } catch (error) {
     console.error("Stripe webhook processing error:", error);
