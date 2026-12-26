@@ -1,4 +1,3 @@
-
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -44,6 +43,9 @@ const Checkout = () => {
     cartData?.coupon?.code || ""
   );
   const [loading, setLoading] = useState(false);
+
+  // Payment choice: stripe or request
+  const [paymentChoice, setPaymentChoice] = useState("request");
 
   // Prefill member details
   useEffect(() => {
@@ -210,21 +212,19 @@ const Checkout = () => {
     </div>
   );
 
-  // Submit order
-  const submitOrder = async (e) => {
-    e.preventDefault();
-
-    if (loading) return;
-
+  // Validate customer information
+  const validateCustomer = () => {
     if (!items.length) {
-      return toast.warning("Your cart is empty");
+      toast.warning("Your cart is empty");
+      return null;
     }
 
     if (
       checkoutMode === "member" &&
       status !== "authenticated"
     ) {
-      return openMembershipCheckout();
+      openMembershipCheckout();
+      return null;
     }
 
     const requiredFields = [
@@ -240,22 +240,90 @@ const Checkout = () => {
 
     for (const [field, message] of requiredFields) {
       if (!String(customer[field] || "").trim()) {
-        return toast.warning(message);
+        toast.warning(message);
+        return null;
       }
     }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailPattern.test(customer.email.trim())) {
-      return toast.warning("Please enter a valid email address");
+      toast.warning("Please enter a valid email address");
+      return null;
     }
 
-    const customerInfo = {
+    return {
       ...customer,
       fullName: customer.fullName.trim(),
       email: customer.email.trim(),
       phone: customer.phone.trim(),
     };
+  };
+
+  // Start Stripe Checkout
+  const startStripeCheckout = async (e) => {
+    e.preventDefault();
+
+    if (loading) return;
+
+    const customerInfo = validateCustomer();
+
+    if (!customerInfo) return;
+
+    try {
+      setLoading(true);
+
+      const response = await postData(
+        "/api/checkout/create-checkout-session",
+        {
+          cartData: {
+            items,
+            coupon: cartData.coupon || {
+              code: "",
+              discount: 0,
+            },
+            deliveryInfo: cartData.deliveryInfo || {
+              type: "Default",
+              cost: 0,
+              area: null,
+            },
+          },
+          billingInfo: customerInfo,
+        }
+      );
+
+      if (response?.url) {
+        window.location.assign(response.url);
+        return;
+      }
+
+      toast.error(
+        response?.error ||
+          response?.message ||
+          "Unable to start secure payment. Please try again."
+      );
+
+      setLoading(false);
+    } catch (error) {
+      console.error("Stripe checkout error:", error);
+
+      toast.error(
+        "Unable to start secure payment. Please try again."
+      );
+
+      setLoading(false);
+    }
+  };
+
+  // Submit order request without online payment
+  const submitOrder = async (e) => {
+    e.preventDefault();
+
+    if (loading) return;
+
+    const customerInfo = validateCustomer();
+
+    if (!customerInfo) return;
 
     const orderData = {
       coupon: cartData.coupon || {
@@ -312,7 +380,10 @@ const Checkout = () => {
       }
     } catch (error) {
       console.error("Order submission error:", error);
-      toast.error("Something went wrong. Please try again.");
+
+      toast.error(
+        "Something went wrong. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -347,7 +418,7 @@ const Checkout = () => {
 
               <div className="brand-heading">
                 <span className="brand-eyebrow">
-                  SECURE ORDER REQUEST
+                  SECURE CHECKOUT
                 </span>
 
                 <h1>
@@ -519,7 +590,11 @@ const Checkout = () => {
                   status === "authenticated")) && (
                 <form
                   className="brand-form"
-                  onSubmit={submitOrder}
+                  onSubmit={
+                    paymentChoice === "stripe"
+                      ? startStripeCheckout
+                      : submitOrder
+                  }
                 >
 
                   {/* CONTACT */}
@@ -598,6 +673,86 @@ const Checkout = () => {
                     </div>
                   </div>
 
+                  {/* PAYMENT OPTIONS */}
+                  <div className="form-section">
+                    <div className="form-section-heading">
+                      <span>03</span>
+                      <h3>Choose payment method</h3>
+                    </div>
+
+                    <div className="payment-choice-grid">
+
+                      <button
+                        type="button"
+                        className={`payment-choice-card ${
+                          paymentChoice === "stripe"
+                            ? "payment-choice-active"
+                            : ""
+                        }`}
+                        onClick={() =>
+                          setPaymentChoice("stripe")
+                        }
+                        aria-pressed={paymentChoice === "stripe"}
+                      >
+                        <span className="payment-choice-top">
+                          <span className="payment-choice-symbol">
+                            💳
+                          </span>
+
+                          <span className="choice-check">
+                            {paymentChoice === "stripe" ? "✓" : ""}
+                          </span>
+                        </span>
+
+                        <strong>Pay Online</strong>
+
+                        <small>
+                          Pay securely online using the Stripe
+                          checkout page.
+                        </small>
+
+                        <span className="payment-label">
+                          SECURE PAYMENT
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`payment-choice-card ${
+                          paymentChoice === "request"
+                            ? "payment-choice-active"
+                            : ""
+                        }`}
+                        onClick={() =>
+                          setPaymentChoice("request")
+                        }
+                        aria-pressed={paymentChoice === "request"}
+                      >
+                        <span className="payment-choice-top">
+                          <span className="payment-choice-symbol">
+                            📋
+                          </span>
+
+                          <span className="choice-check">
+                            {paymentChoice === "request" ? "✓" : ""}
+                          </span>
+                        </span>
+
+                        <strong>Order Request</strong>
+
+                        <small>
+                          Submit your order without paying online.
+                          Our team will contact you.
+                        </small>
+
+                        <span className="payment-label">
+                          NO ONLINE PAYMENT
+                        </span>
+                      </button>
+
+                    </div>
+                  </div>
+
                   {/* ORDER INFORMATION */}
                   <div className="order-information">
                     <div className="information-icon">
@@ -617,11 +772,16 @@ const Checkout = () => {
                     </div>
 
                     <div>
-                      <strong>Order request information</strong>
+                      <strong>
+                        {paymentChoice === "stripe"
+                          ? "Secure Stripe payment"
+                          : "Order request information"}
+                      </strong>
+
                       <p>
-                        This is not an online payment. Our team
-                        will contact you to confirm availability,
-                        delivery and purchase details.
+                        {paymentChoice === "stripe"
+                          ? "You will be redirected to Stripe's secure checkout page to complete your payment."
+                          : "This is not an online payment. Our team will contact you to confirm availability, delivery and purchase details."}
                       </p>
                     </div>
                   </div>
@@ -634,15 +794,21 @@ const Checkout = () => {
                   >
                     <span>
                       {loading
-                        ? "Submitting your order..."
+                        ? "Please wait..."
+                        : paymentChoice === "stripe"
+                        ? `Pay ${currencySymbol}${finalPrice} Securely`
                         : "Submit Order Request"}
                     </span>
 
-                    {!loading && <span className="submit-arrow">→</span>}
+                    {!loading && (
+                      <span className="submit-arrow">→</span>
+                    )}
                   </button>
 
                   <p className="form-note">
-                    Our team will contact you regarding your order request.
+                    {paymentChoice === "stripe"
+                      ? "Secure online payment powered by Stripe."
+                      : "Our team will contact you regarding your order request."}
                   </p>
 
                 </form>
@@ -788,9 +954,11 @@ const Checkout = () => {
 
               <div className="summary-trust">
                 <span>✓</span>
+
                 <p>
-                  Your order details are submitted securely.
-                  Our team will contact you to confirm your request.
+                  {paymentChoice === "stripe"
+                    ? "You will complete your payment securely through Stripe."
+                    : "Your order details are submitted securely. Our team will contact you to confirm your request."}
                 </p>
               </div>
 
@@ -1227,7 +1395,7 @@ const Checkout = () => {
           font-weight: 900;
         }
 
-        /* FORM - FIXED LABEL AND INPUT ALIGNMENT */
+        /* FORM */
 
         .form-section {
           padding: 22px 0 7px;
@@ -1334,6 +1502,80 @@ const Checkout = () => {
           border-color: var(--brand-teal) !important;
           background: #fff !important;
           box-shadow: 0 0 0 3px rgba(7, 143, 140, 0.1) !important;
+        }
+
+        /* PAYMENT OPTIONS */
+
+        .payment-choice-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 13px;
+        }
+
+        .payment-choice-card {
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          min-width: 0;
+          min-height: 175px;
+          padding: 16px;
+          border: 1px solid #e5ebea;
+          border-radius: 11px;
+          background: #fff;
+          text-align: left;
+          color: var(--brand-navy);
+          cursor: pointer;
+          transition: 0.2s ease;
+          font-family: inherit;
+        }
+
+        .payment-choice-card:hover {
+          border-color: var(--brand-teal);
+          transform: translateY(-2px);
+        }
+
+        .payment-choice-active {
+          border: 1.5px solid var(--brand-teal);
+          background: linear-gradient(135deg, #f0faf8, #fff);
+          box-shadow: 0 5px 16px rgba(7, 143, 140, 0.08);
+        }
+
+        .payment-choice-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 12px;
+        }
+
+        .payment-choice-symbol {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 36px;
+          height: 36px;
+          border-radius: 9px;
+          background: #e8f5f3;
+          font-size: 18px;
+        }
+
+        .payment-choice-card > strong {
+          margin-bottom: 7px;
+          font-size: 13px;
+          font-weight: 850;
+        }
+
+        .payment-choice-card > small {
+          color: var(--brand-muted);
+          font-size: 10px;
+          line-height: 1.6;
+        }
+
+        .payment-label {
+          margin-top: 12px;
+          color: var(--brand-teal);
+          font-size: 8px;
+          font-weight: 900;
+          letter-spacing: 1px;
         }
 
         /* INFORMATION BOX */
@@ -1826,6 +2068,23 @@ const Checkout = () => {
             font-size: 9px;
           }
 
+          .payment-choice-grid {
+            gap: 8px;
+          }
+
+          .payment-choice-card {
+            min-height: 160px;
+            padding: 11px;
+          }
+
+          .payment-choice-card > strong {
+            font-size: 11px;
+          }
+
+          .payment-choice-card > small {
+            font-size: 9px;
+          }
+
           .form-grid {
             grid-template-columns: minmax(0, 1fr);
             gap: 15px;
@@ -1872,11 +2131,13 @@ const Checkout = () => {
         }
 
         @media (max-width: 350px) {
-          .checkout-choice {
+          .checkout-choice,
+          .payment-choice-grid {
             grid-template-columns: 1fr;
           }
 
-          .choice-card {
+          .choice-card,
+          .payment-choice-card {
             min-height: 125px;
           }
 
